@@ -68,6 +68,7 @@ function suggestionsFromFeatures(features: PhotonFeature[], query: string): Sugg
   for (const feature of features) {
     const properties = feature.properties ?? {};
     const [longitude, latitude] = feature.geometry?.coordinates ?? [];
+    if (typeof latitude !== "number" || typeof longitude !== "number") continue;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
 
     const isStreet = properties.type === "street" || properties.osm_key === "highway";
