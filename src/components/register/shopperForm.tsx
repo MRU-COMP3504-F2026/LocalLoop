@@ -34,6 +34,7 @@ export default function ShopperForm() {
     void signUpAccount({
       name: accountData.username,
       email: accountData.email,
+      phone: accountData.phone,
       password: accountData.password,
       accountType: "client",
     })

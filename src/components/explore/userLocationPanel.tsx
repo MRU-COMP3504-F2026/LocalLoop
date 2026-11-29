@@ -68,9 +68,15 @@ export default function UserLocationPanel() {
     }
 
     const controller = new AbortController();
+    setSuggestions([]);
+    setSettledQuery("");
+    setSearching(true);
     const timer = window.setTimeout(() => {
-      setSearching(true);
-      searchAddresses(trimmed, controller.signal)
+      searchAddresses(
+        trimmed,
+        controller.signal,
+        location ? { latitude: location.latitude, longitude: location.longitude } : undefined,
+      )
         .then((results) => {
           setSuggestions(results);
           setSettledQuery(trimmed);
@@ -85,14 +91,14 @@ export default function UserLocationPanel() {
         .finally(() => {
           if (!controller.signal.aborted) setSearching(false);
         });
-    }, 300);
+    }, 150);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
       setSearching(false);
     };
-  }, [editing, location?.label, open, query]);
+  }, [editing, location?.label, location?.latitude, location?.longitude, open, query]);
 
   function closeChoices() {
     skipFocus.current = true;
@@ -156,7 +162,7 @@ export default function UserLocationPanel() {
   const message = error ?? searchError;
 
   return (
-    <section aria-label="Your location" className="mb-8">
+    <section aria-label="Your location" className="mb-4">
       <h2 className="font-serif text-2xl">Your location</h2>
 
       <div className="relative mt-4">

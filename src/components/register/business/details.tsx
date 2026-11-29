@@ -4,6 +4,7 @@
 import CategorySelect from "./categorySelect";
 import OpeningHours from "./openingHours";
 import ImageUpload from "./imageUpload";
+import LocationField from "./locationField";
 import { useBusiness } from "@/context/accounts/businessContext";
 
 import { Input } from "@/components/ui/input";
@@ -64,17 +65,14 @@ const BusinessDetails = ({ section }: { section: "shop" | "extra" }) => {
         <FieldGroup className="space-y-4">
             <Field>
                 <FieldLabel htmlFor="location">Location*</FieldLabel>
-                <Input
-                    id="location"
+                <LocationField
                     value={businessData.location}
-                    onChange={(e) =>
+                    onChange={(location) =>
                         setBusinessData({
                             ...businessData,
-                            location: e.target.value,
+                            location,
                         })
                     }
-                    className={fieldClass}
-                    required
                 />
             </Field>
 

@@ -24,6 +24,7 @@ type FormState = {
   name: string;
   location: string;
   email: string;
+  phone: string;
   password: string;
   story: string;
   categories: string[];
@@ -50,7 +51,7 @@ function pinLabel(location: string) {
 }
 
 function initialForm(
-  account: { username: string; email: string; password: string; confirmPassword: string },
+  account: { username: string; email: string; phone?: string; password: string; confirmPassword: string },
   business: {
     location: string;
     description: string;
@@ -64,6 +65,7 @@ function initialForm(
     name: account.username,
     location: business.location,
     email: account.email,
+    phone: account.phone ?? "",
     password: account.confirmPassword || account.password,
     story: business.description,
     categories: business.category,
@@ -103,6 +105,7 @@ const [saving, setSaving] = useState(false);
           ...current,
           username: row.name,
           email: row.email ?? current.email,
+          phone: row.phone_number ?? current.phone,
         }));
         setBusinessData((current) => ({
           ...current,
@@ -116,6 +119,7 @@ const [saving, setSaving] = useState(false);
           ...current,
           name: row.name,
           email: row.email ?? current.email,
+          phone: row.phone_number ?? "",
           location: row.location ?? row.address ?? "",
           story: row.description ?? "",
           categories,
@@ -202,6 +206,7 @@ const [saving, setSaving] = useState(false);
       await updateBusiness(id, {
         name: form.name,
         email: form.email,
+        phoneNumber: form.phone,
         description: form.story,
         category: form.categories.join(" · "),
         location: form.location,
@@ -217,6 +222,7 @@ const [saving, setSaving] = useState(false);
         ...current,
         username: form.name,
         email: form.email,
+        phone: form.phone,
       }));
       setBusinessData((current) => ({
         ...current,
@@ -293,6 +299,16 @@ const [saving, setSaving] = useState(false);
                   onChange={(event) => update("email", event.target.value)}
                   className={`${fieldClass} mt-2 h-11`}
                   required
+                />
+              </label>
+              <label className="block text-sm">
+                Phone number
+                <input
+                  type="tel"
+                  value={form.phone}
+                  onChange={(event) => update("phone", event.target.value)}
+                  className={`${fieldClass} mt-2 h-11`}
+                  autoComplete="tel"
                 />
               </label>
             </div>

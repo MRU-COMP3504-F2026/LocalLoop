@@ -9,6 +9,7 @@ interface BusinessCardProps {
   category: string;
   location: string;
   description: string;
+  distance?: string;
 }
 
 export const BusinessCard = (props: BusinessCardProps) => {
@@ -33,6 +34,7 @@ export const BusinessCard = (props: BusinessCardProps) => {
       <ul className="mt-3 space-y-1 text-sm">
         <li className="text-loop-green-dark">{props.description}</li>
         <li className="text-loop-green">{props.location}</li>
+        {props.distance ? <li className="text-loop-green">{props.distance}</li> : null}
       </ul>
       
       <Link

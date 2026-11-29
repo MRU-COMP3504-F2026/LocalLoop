@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { loadSessionBusiness, readAccountRole, resolveAccountRole, type AccountRole } from "@/lib/database";
+import { cartCount, readCart, subscribeToCart } from "@/lib/cart";
 import { getDashboardBusiness } from "@/lib/ownerBusiness";
 
 const LOGO_SRC = "/images/logo.png";
@@ -60,7 +61,23 @@ function NavIcon({ name }: { name: string }) {
     );
   }
 
-  if (name === "Account") {
+  if (name === "Cart") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+        <path
+          d="M6 7h15l-1.4 8.2a1.5 1.5 0 0 1-1.5 1.3H9.2a1.5 1.5 0 0 1-1.5-1.2L6 7Z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M6 7 5.2 4.5H3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="9.5" cy="19" r="1.2" fill="currentColor" />
+        <circle cx="17" cy="19" r="1.2" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  if (name === "Settings") {
     return (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
         <circle cx="12" cy="8" r="3.1" stroke="currentColor" strokeWidth="1.6" />
@@ -102,34 +119,51 @@ export default function SiteNav() {
   const pathname = usePathname() ?? "";
   const [previewHref, setPreviewHref] = useState("/explore");
   const [role, setRole] = useState<AccountRole>("business");
+  const [itemsInCart, setItemsInCart] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    const stored = readAccountRole();
-    if (stored) setRole(stored);
 
+    const syncRole = () => {
+      const stored = readAccountRole();
+      if (stored) {
+        setRole(stored);
+        return;
+      }
+
+      resolveAccountRole()
+        .then((next) => {
+          if (cancelled) return;
+          setRole(readAccountRole() ?? next);
+        })
+        .catch(() => undefined);
+    };
+
+    syncRole();
+
+    const stored = readAccountRole();
     if (stored !== "client") {
       const load = loadSessionBusiness().then((result) => result ?? getDashboardBusiness());
       load
         .then((business) => {
-          if (!cancelled && business) {
+          if (!cancelled && business && readAccountRole() !== "client") {
             setPreviewHref(`/business/${business.business_id}`);
           }
         })
         .catch(() => undefined);
     }
 
-    if (!stored) {
-      resolveAccountRole()
-        .then((next) => {
-          if (!cancelled) setRole(next);
-        })
-        .catch(() => undefined);
-    }
-
+    window.addEventListener("localloop-account-role", syncRole);
     return () => {
       cancelled = true;
+      window.removeEventListener("localloop-account-role", syncRole);
     };
+  }, [pathname]);
+
+  useEffect(() => {
+    const sync = () => setItemsInCart(cartCount(readCart()));
+    sync();
+    return subscribeToCart(sync);
   }, []);
 
   if (pathname === "/login") {
@@ -150,14 +184,15 @@ export default function SiteNav() {
   const tabs = shopper
     ? [
         { href: "/explore", label: "Explore" },
+        { href: "/cart", label: "Cart" },
         { href: "/profile", label: "Profile" },
-        { href: "/dashboard", label: "Account" },
+        { href: "/dashboard", label: "Settings" },
       ]
     : [
         { href: "/profile", label: "Profile" },
         { href: "/product", label: "Listings" },
         { href: previewHref, label: "Preview" },
-        { href: "/dashboard", label: "Account" },
+        { href: "/dashboard", label: "Settings" },
       ];
 
   return (
@@ -181,7 +216,14 @@ export default function SiteNav() {
                   active ? "font-semibold text-loop-green-dark" : "text-loop-green"
                 }`}
               >
-                <NavIcon name={tab.label} />
+                <span className="relative">
+                  <NavIcon name={tab.label} />
+                  {tab.label === "Cart" && itemsInCart > 0 ? (
+                    <span className="absolute -top-1.5 -right-2 min-w-4 rounded-full bg-loop-green-dark px-1 text-center text-[10px] leading-4 text-white">
+                      {itemsInCart > 9 ? "9+" : itemsInCart}
+                    </span>
+                  ) : null}
+                </span>
                 {tab.label}
               </Link>
             );

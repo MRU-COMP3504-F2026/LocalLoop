@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { loadShopperProfile, updateShopperName } from "@/lib/database";
+import { loadShopperProfile, updateShopperProfile } from "@/lib/database";
 
 const fieldClass =
   "mt-2 h-12 w-full rounded-2xl border border-transparent bg-loop-cream px-4 text-base text-loop-green-dark outline-none focus:border-loop-green";
@@ -30,6 +30,7 @@ function writeInterests(interests: string[]) {
 export default function ShopperProfile() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -44,6 +45,7 @@ export default function ShopperProfile() {
         if (cancelled || !profile) return;
         setName(profile.name);
         setEmail(profile.email);
+        setPhone(profile.phone);
       })
       .catch((loadError: Error) => {
         if (!cancelled) setError(loadError.message);
@@ -85,7 +87,7 @@ export default function ShopperProfile() {
     setSaving(true);
     setError(null);
     setSaved(false);
-    updateShopperName(email, name.trim())
+    updateShopperProfile(email, name.trim(), phone)
       .then(() => setSaved(true))
       .catch((saveError: Error) => setError(saveError.message))
       .finally(() => setSaving(false));
@@ -129,6 +131,19 @@ export default function ShopperProfile() {
               required
             />
           </label>
+          <label className="mt-4 block text-sm">
+            Phone number
+            <input
+              value={phone}
+              onChange={(event) => {
+                setSaved(false);
+                setPhone(event.target.value);
+              }}
+              className={fieldClass}
+              type="tel"
+              autoComplete="tel"
+            />
+          </label>
           <p className="mt-4 break-words text-sm leading-relaxed text-loop-green">
             Signed in as <span className="font-semibold text-loop-green-dark">{email || "your email"}</span>
           </p>
@@ -139,7 +154,7 @@ export default function ShopperProfile() {
               disabled={saving}
               className="inline-flex min-h-12 items-center justify-center rounded-full bg-loop-green-dark px-5 text-sm font-semibold text-white hover:bg-loop-green disabled:opacity-60"
             >
-              {saving ? "Saving..." : saved ? "Saved" : "Save name"}
+              {saving ? "Saving..." : saved ? "Saved" : "Save"}
             </button>
             <Link
               href="/explore"

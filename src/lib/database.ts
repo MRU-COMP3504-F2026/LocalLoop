@@ -31,6 +31,7 @@ export type SavedService = {
 
 const BUSINESS_KEY = "localloop-business-id";
 const ROLE_KEY = "localloop-account-role";
+const ROLE_EVENT = "localloop-account-role";
 
 export type AccountRole = "business" | "client";
 const PHOTO_BUCKET = "business-photos";
@@ -121,8 +122,12 @@ export function readShowEmail(value: Record<string, unknown> | null): boolean {
   return value?.show_email === true;
 }
 
-function hoursPayload(hours: BusinessHours, imageUrls: string[], showEmail = false) {
-  return { ...hours, image_urls: imageUrls, show_email: showEmail };
+export function readShowPhone(value: Record<string, unknown> | null): boolean {
+  return value?.show_phone === true;
+}
+
+function hoursPayload(hours: BusinessHours, imageUrls: string[], showEmail = false, showPhone = false) {
+  return { ...hours, image_urls: imageUrls, show_email: showEmail, show_phone: showPhone };
 }
 
 export async function accountTypesForEmail(email: string): Promise<string[]> {
@@ -138,6 +143,19 @@ export async function setShowEmail(businessId: string, showEmail: boolean): Prom
   const openingHours = {
     ...(current?.opening_hours ?? {}),
     show_email: showEmail,
+  };
+  const { error } = await supabase
+    .from("Businesses")
+    .update({ opening_hours: openingHours })
+    .eq("business_id", businessId);
+  if (error) throw error;
+}
+
+export async function setShowPhone(businessId: string, showPhone: boolean): Promise<void> {
+  const current = await getBusiness(businessId);
+  const openingHours = {
+    ...(current?.opening_hours ?? {}),
+    show_phone: showPhone,
   };
   const { error } = await supabase
     .from("Businesses")
@@ -166,13 +184,19 @@ export function readAccountRole(): AccountRole | null {
   return null;
 }
 
+function notifyAccountRole() {
+  window.dispatchEvent(new Event(ROLE_EVENT));
+}
+
 export function writeAccountRole(role: AccountRole) {
   window.localStorage.setItem(ROLE_KEY, role);
+  notifyAccountRole();
 }
 
 export function clearAccountRole() {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(ROLE_KEY);
+  notifyAccountRole();
 }
 
 export async function resolveAccountRole(): Promise<AccountRole> {
@@ -192,7 +216,7 @@ export async function resolveAccountRole(): Promise<AccountRole> {
   return "business";
 }
 
-export async function loadShopperProfile(): Promise<{ name: string; email: string } | null> {
+export async function loadShopperProfile(): Promise<{ name: string; email: string; phone: string } | null> {
   if (!databaseReady()) return null;
   const { data } = await supabase.auth.getSession();
   const email = data.session?.user.email;
@@ -200,20 +224,24 @@ export async function loadShopperProfile(): Promise<{ name: string; email: strin
 
   const { data: rows, error } = await supabase
     .from("User")
-    .select("name, email")
+    .select("name, email, phone_number")
     .ilike("email", email)
     .eq("account_type", "client")
     .limit(1);
 
   if (error) throw error;
   const row = rows?.[0];
-  return { name: row?.name ?? "", email: row?.email ?? email };
+  return {
+    name: row?.name ?? "",
+    email: row?.email ?? email,
+    phone: row?.phone_number ?? "",
+  };
 }
 
-export async function updateShopperName(email: string, name: string): Promise<void> {
+export async function updateShopperProfile(email: string, name: string, phone: string): Promise<void> {
   const { error } = await supabase
     .from("User")
-    .update({ name })
+    .update({ name, phone_number: phone.trim() })
     .ilike("email", email)
     .eq("account_type", "client");
   if (error) throw error;
@@ -286,6 +314,7 @@ export async function loadSessionBusiness(): Promise<BusinessRecord | null> {
 export async function createBusiness(input: {
   name: string;
   email: string;
+  phoneNumber?: string;
   description: string;
   category: string;
   location: string;
@@ -303,7 +332,7 @@ export async function createBusiness(input: {
       description: input.description,
       category: input.category,
       email: input.email,
-      phone_number: "",
+      phone_number: input.phoneNumber?.trim() ?? "",
       address: input.location,
       location: input.location,
       online_store: input.onlineStore,
@@ -320,11 +349,26 @@ export async function createBusiness(input: {
   const imageUrls = await uploadPhotos(business.business_id, input.images);
   const { error: photoError } = await supabase
     .from("Businesses")
-    .update({ opening_hours: hoursPayload(input.hours, imageUrls) })
+    .update({
+      opening_hours: hoursPayload(
+        input.hours,
+        imageUrls,
+        readShowEmail(business.opening_hours),
+        readShowPhone(business.opening_hours),
+      ),
+    })
     .eq("business_id", business.business_id);
 
   if (photoError) throw photoError;
-  return { ...business, opening_hours: hoursPayload(input.hours, imageUrls) };
+  return {
+    ...business,
+    opening_hours: hoursPayload(
+      input.hours,
+      imageUrls,
+      readShowEmail(business.opening_hours),
+      readShowPhone(business.opening_hours),
+    ),
+  };
 }
 
 export async function updateBusiness(
@@ -332,6 +376,7 @@ export async function updateBusiness(
   input: {
     name: string;
     email: string;
+    phoneNumber: string;
     description: string;
     category: string;
     location: string;
@@ -348,10 +393,16 @@ export async function updateBusiness(
       description: input.description,
       category: input.category,
       email: input.email,
+      phone_number: input.phoneNumber.trim(),
       address: input.location,
       location: input.location,
       online_store: input.onlineStore,
-      opening_hours: hoursPayload(input.hours, input.imageUrls, readShowEmail(current?.opening_hours ?? null)),
+      opening_hours: hoursPayload(
+        input.hours,
+        input.imageUrls,
+        readShowEmail(current?.opening_hours ?? null),
+        readShowPhone(current?.opening_hours ?? null),
+      ),
     })
     .eq("business_id", businessId);
 
@@ -362,7 +413,7 @@ export async function updateBusiness(
 
   const { error: userError } = await supabase
     .from("User")
-    .update({ name: input.name, email: input.email })
+    .update({ name: input.name, email: input.email, phone_number: input.phoneNumber.trim() })
     .ilike("email", previousEmail)
     .eq("account_type", "business");
 

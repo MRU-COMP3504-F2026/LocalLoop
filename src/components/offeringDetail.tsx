@@ -6,7 +6,8 @@ import { useParams } from "next/navigation";
 import { useProduct } from "@/context/productContext";
 import { useService } from "@/context/serviceContext";
 import { useFileUrls } from "@/hooks/useFileUrls";
-import { listProducts, listServices, type SavedProduct } from "@/lib/database";
+import { listProducts, listServices, readAccountRole, type SavedProduct } from "@/lib/database";
+import { addToCart } from "@/lib/cart";
 import type { ProductData } from "@/context/productContext";
 import type { ServiceData } from "@/context/serviceContext";
 
@@ -78,6 +79,8 @@ export default function OfferingDetail({ kind, itemId }: { kind: "product" | "se
   const [service, setService] = useState<ServiceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [shopper, setShopper] = useState(false);
+  const [added, setAdded] = useState(false);
 
   useEffect(() => {
     if (!businessId || !itemId) {
@@ -113,6 +116,10 @@ export default function OfferingDetail({ kind, itemId }: { kind: "product" | "se
       cancelled = true;
     };
   }, [businessId, itemId, kind]);
+
+  useEffect(() => {
+    setShopper(readAccountRole() === "client");
+  }, []);
 
   const backHref = businessId ? `/business/${businessId}` : "/explore";
 
@@ -166,6 +173,25 @@ export default function OfferingDetail({ kind, itemId }: { kind: "product" | "se
         {type ? `${type} · ` : ""}
         {formatMoney(price)} · {quantity} {quantityLabel}
       </p>
+      {shopper ? (
+        <button
+          type="button"
+          onClick={() => {
+            addToCart({
+              id: itemId,
+              kind,
+              businessId,
+              name,
+              price,
+              imageUrl,
+            });
+            setAdded(true);
+          }}
+          className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-loop-green-dark px-5 text-sm font-semibold text-white hover:bg-loop-green sm:w-auto"
+        >
+          {added ? "Added to cart" : "Add to cart"}
+        </button>
+      ) : null}
 
       {images.length > 0 ? (
         <section className="mt-8 rounded-[28px] bg-white p-5 md:p-7">

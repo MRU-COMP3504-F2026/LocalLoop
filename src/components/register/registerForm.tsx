@@ -42,6 +42,7 @@ const RegisterForm = () => {
         void signUpAccount({
             name: accountData.username,
             email: accountData.email,
+            phone: accountData.phone,
             password: accountData.password,
             accountType: "business",
         })
@@ -49,6 +50,7 @@ const RegisterForm = () => {
                 const business = await createBusiness({
                     name: accountData.username,
                     email: accountData.email,
+                    phoneNumber: accountData.phone,
                     description: businessData.description,
                     category: businessData.category.join(" · "),
                     location: businessData.location,

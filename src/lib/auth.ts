@@ -16,6 +16,7 @@ const ALREADY_REGISTERED = "An account already exists. Sign in instead.";
 export async function signUpAccount(input: {
   name: string;
   email: string;
+  phone?: string;
   password: string;
   accountType: "business" | "client";
 }): Promise<AuthResult> {
@@ -37,7 +38,7 @@ export async function signUpAccount(input: {
     user_id: profileId,
     name: input.name,
     email: input.email,
-    phone_number: "",
+    phone_number: input.phone?.trim() ?? "",
     account_type: input.accountType,
   });
 
