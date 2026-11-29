@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { readAccountRole } from "@/lib/database";
 import { useProduct } from "@/context/productContext";
 import { useService } from "@/context/serviceContext";
 import { useFileUrls } from "@/hooks/useFileUrls";
@@ -13,10 +16,28 @@ function formatMoney(price: number) {
 }
 
 export default function ListingsPage() {
+  const router = useRouter();
+  const [allowed, setAllowed] = useState(false);
   const { products, removeProduct, beginEdit: beginProductEdit, clearEdit: clearProductEdit, saveError } = useProduct();
   const { services, removeService, beginEdit: beginServiceEdit, clearEdit: clearServiceEdit } = useService();
   const productUrls = useFileUrls(products);
   const serviceUrls = useFileUrls(services);
+
+  useEffect(() => {
+    if (readAccountRole() === "client") {
+      router.replace("/explore");
+      return;
+    }
+    setAllowed(true);
+  }, [router]);
+
+  if (!allowed) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-5 pt-8 text-loop-green">
+        <p>Loading your listings...</p>
+      </main>
+    );
+  }
 
   const rows = [
     ...products.map((product, index) => ({

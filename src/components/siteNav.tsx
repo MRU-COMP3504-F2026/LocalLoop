@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { loadSessionBusiness } from "@/lib/database";
+import { loadSessionBusiness, readAccountRole, resolveAccountRole, type AccountRole } from "@/lib/database";
 import { getDashboardBusiness } from "@/lib/ownerBusiness";
 
 const LOGO_SRC = "/images/logo.png";
@@ -47,6 +47,19 @@ function NavIcon({ name }: { name: string }) {
     );
   }
 
+  if (name === "Explore") {
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+        <path
+          d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+        <circle cx="12" cy="11" r="1.8" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+    );
+  }
+
   if (name === "Account") {
     return (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
@@ -78,24 +91,41 @@ function tabIsActive(pathname: string, label: string, href: string) {
     return pathname.startsWith("/business/");
   }
 
+  if (label === "Explore") {
+    return pathname === "/explore" || pathname.startsWith("/explore/") || pathname.startsWith("/business/");
+  }
+
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export default function SiteNav() {
   const pathname = usePathname() ?? "";
   const [previewHref, setPreviewHref] = useState("/explore");
+  const [role, setRole] = useState<AccountRole>("business");
 
   useEffect(() => {
     let cancelled = false;
-    const load = loadSessionBusiness().then((result) => result ?? getDashboardBusiness());
+    const stored = readAccountRole();
+    if (stored) setRole(stored);
 
-    load
-      .then((business) => {
-        if (!cancelled && business) {
-          setPreviewHref(`/business/${business.business_id}`);
-        }
-      })
-      .catch(() => undefined);
+    if (stored !== "client") {
+      const load = loadSessionBusiness().then((result) => result ?? getDashboardBusiness());
+      load
+        .then((business) => {
+          if (!cancelled && business) {
+            setPreviewHref(`/business/${business.business_id}`);
+          }
+        })
+        .catch(() => undefined);
+    }
+
+    if (!stored) {
+      resolveAccountRole()
+        .then((next) => {
+          if (!cancelled) setRole(next);
+        })
+        .catch(() => undefined);
+    }
 
     return () => {
       cancelled = true;
@@ -116,16 +146,23 @@ export default function SiteNav() {
     );
   }
 
-  const tabs = [
-    { href: "/profile", label: "Profile" },
-    { href: "/product", label: "Listings" },
-    { href: previewHref, label: "Preview" },
-    { href: "/dashboard", label: "Account" },
-  ];
+  const shopper = role === "client";
+  const tabs = shopper
+    ? [
+        { href: "/explore", label: "Explore" },
+        { href: "/profile", label: "Profile" },
+        { href: "/dashboard", label: "Account" },
+      ]
+    : [
+        { href: "/profile", label: "Profile" },
+        { href: "/product", label: "Listings" },
+        { href: previewHref, label: "Preview" },
+        { href: "/dashboard", label: "Account" },
+      ];
 
   return (
     <nav
-      aria-label="business management"
+      aria-label={shopper ? "shopper" : "business management"}
       className="fixed inset-x-0 bottom-0 z-20 border-t border-loop-border bg-loop-cream/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:sticky md:top-0 md:bottom-auto md:border-b md:border-t-0 md:pb-0"
     >
       <div className="mx-auto flex w-full max-w-[430px] items-center justify-around px-2 py-2.5 text-[11px] md:max-w-6xl md:justify-between md:px-8 md:py-4 md:text-sm">

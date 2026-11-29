@@ -8,6 +8,7 @@ jest.mock("@/context/accounts/accountContext");
 jest.mock("@/context/accounts/businessContext");
 jest.mock("@/lib/database", () => ({
   loadSessionBusiness: jest.fn().mockResolvedValue(null),
+  readAccountRole: jest.fn(() => null),
   readBusinessId: jest.fn(() => "biz-1"),
   readHours: jest.fn(),
   readImageUrls: jest.fn(() => []),

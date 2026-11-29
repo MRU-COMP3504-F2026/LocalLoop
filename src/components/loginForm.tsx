@@ -4,7 +4,7 @@ import { useState, type SubmitEventHandler } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signInAccount, signOutAccount } from "@/lib/auth";
-import { accountTypesForEmail, clearBusinessId, getBusinessByEmail, writeBusinessId } from "@/lib/database";
+import { accountTypesForEmail, clearBusinessId, getBusinessByEmail, writeAccountRole, writeBusinessId } from "@/lib/database";
 
 type LoginFormProps = {
   accountType: "business" | "client";
@@ -37,6 +37,7 @@ export default function LoginForm({ accountType }: LoginFormProps) {
             throw new Error("That email isn't a business account.");
           }
           if (business) writeBusinessId(business.business_id);
+          writeAccountRole("business");
           router.push("/dashboard");
           return;
         }
@@ -46,6 +47,7 @@ export default function LoginForm({ accountType }: LoginFormProps) {
           throw new Error("That email isn't a shopper account.");
         }
         clearBusinessId();
+        writeAccountRole("client");
         router.push("/explore");
       })
       .catch((signInError: Error) => {

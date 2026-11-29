@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import ShopperProfile from "@/components/shopperProfile";
 import { useAccount } from "@/context/accounts/accountContext";
 import { useBusiness, type BusinessHours } from "@/context/accounts/businessContext";
-import { loadSessionBusiness, readBusinessId, readHours, readImageUrls, updateBusiness, uploadPhotos } from "@/lib/database";
+import { loadSessionBusiness, readAccountRole, readBusinessId, readHours, readImageUrls, updateBusiness, uploadPhotos } from "@/lib/database";
 import { DAYS, summarizeHours, type DayKey } from "@/lib/hours";
 
 const CATEGORY_OPTIONS = [
@@ -72,7 +73,7 @@ function initialForm(
   };
 }
 
-export default function ProfilePage() {
+function BusinessProfile() {
   const photoInputId = useId();
   const locationRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -542,5 +543,24 @@ const [saving, setSaving] = useState(false);
         </div>
       </form>
     </main>
-  ); 
+  );
+}
+
+export default function ProfilePage() {
+  const [shopper, setShopper] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    setShopper(readAccountRole() === "client");
+  }, []);
+
+  if (shopper === null) {
+    return (
+      <main className="mx-auto flex w-full max-w-6xl flex-col px-5 pt-8 pb-10 text-loop-green-dark md:px-8 lg:px-10">
+        <p className="text-loop-green">Loading your profile...</p>
+      </main>
+    );
+  }
+
+  if (shopper) return <ShopperProfile />;
+  return <BusinessProfile />;
 }

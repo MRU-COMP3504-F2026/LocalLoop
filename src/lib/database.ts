@@ -30,6 +30,9 @@ export type SavedService = {
 };
 
 const BUSINESS_KEY = "localloop-business-id";
+const ROLE_KEY = "localloop-account-role";
+
+export type AccountRole = "business" | "client";
 const PHOTO_BUCKET = "business-photos";
 
 export type BusinessRecord = OwnerBusiness & {
@@ -156,6 +159,66 @@ export function clearBusinessId() {
   window.localStorage.removeItem(BUSINESS_KEY);
 }
 
+export function readAccountRole(): AccountRole | null {
+  if (typeof window === "undefined") return null;
+  const value = window.localStorage.getItem(ROLE_KEY);
+  if (value === "business" || value === "client") return value;
+  return null;
+}
+
+export function writeAccountRole(role: AccountRole) {
+  window.localStorage.setItem(ROLE_KEY, role);
+}
+
+export function clearAccountRole() {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(ROLE_KEY);
+}
+
+export async function resolveAccountRole(): Promise<AccountRole> {
+  const stored = readAccountRole();
+  if (stored) return stored;
+  if (!databaseReady()) return "business";
+
+  const { data } = await supabase.auth.getSession();
+  const email = data.session?.user.email;
+  if (!email) return "business";
+
+  const types = await accountTypesForEmail(email);
+  if (types.includes("client") && !types.includes("business")) {
+    writeAccountRole("client");
+    return "client";
+  }
+  return "business";
+}
+
+export async function loadShopperProfile(): Promise<{ name: string; email: string } | null> {
+  if (!databaseReady()) return null;
+  const { data } = await supabase.auth.getSession();
+  const email = data.session?.user.email;
+  if (!email) return null;
+
+  const { data: rows, error } = await supabase
+    .from("User")
+    .select("name, email")
+    .ilike("email", email)
+    .eq("account_type", "client")
+    .limit(1);
+
+  if (error) throw error;
+  const row = rows?.[0];
+  return { name: row?.name ?? "", email: row?.email ?? email };
+}
+
+export async function updateShopperName(email: string, name: string): Promise<void> {
+  const { error } = await supabase
+    .from("User")
+    .update({ name })
+    .ilike("email", email)
+    .eq("account_type", "client");
+  if (error) throw error;
+}
+
 export async function uploadPhotos(folder: string, files: File[]): Promise<string[]> {
   const urls: string[] = [];
   for (const file of files) {
@@ -229,8 +292,9 @@ export async function createBusiness(input: {
   onlineStore: string;
   hours: BusinessHours;
   images: File[];
+  ownerId?: number;
 }): Promise<BusinessRecord> {
-  const ownerId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  const ownerId = input.ownerId ?? Date.now() * 1000 + Math.floor(Math.random() * 1000);
   const { data, error } = await supabase
     .from("Businesses")
     .insert({
@@ -293,14 +357,14 @@ export async function updateBusiness(
 
   if (error) throw error;
 
-  const { data } = await supabase.auth.getSession();
-  const userId = data.session?.user.id;
-  if (!userId) return;
+  const previousEmail = current?.email;
+  if (!previousEmail) return;
 
   const { error: userError } = await supabase
     .from("User")
     .update({ name: input.name, email: input.email })
-    .eq("user_id", userId);
+    .ilike("email", previousEmail)
+    .eq("account_type", "business");
 
   if (userError) throw userError;
 }

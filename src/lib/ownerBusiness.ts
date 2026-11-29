@@ -20,6 +20,7 @@ async function findBusinessByOwnerId(ownerId: string): Promise<BusinessRow | nul
     .limit(1);
 
   if (error) {
+    if (/invalid input syntax for type bigint/i.test(error.message)) return null;
     throw error;
   }
 
@@ -120,10 +121,10 @@ export async function getBusinessForOwner(
     throw userError;
   }
 
-  const profileId = users?.[0]?.user_id as string | undefined;
-  if (!profileId) {
+  const profileId = users?.[0]?.user_id;
+  if (profileId === undefined || profileId === null || profileId === "") {
     return null;
   }
 
-  return findBusinessByOwnerId(profileId);
+  return findBusinessByOwnerId(String(profileId));
 }
