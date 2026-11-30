@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { loadAddressPoints, saveAddressPoints } from "@/lib/addressPoints";
 import { listBusinesses, type BusinessRecord } from "@/lib/database";
 import { nearbyDistances } from "@/lib/nearby";
 
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
     return [{ id: business.business_id, address }];
   });
 
-  const key = `${latitude}|${longitude}|${places.map((place) => place.address).sort().join("||")}`;
+  const key = `v2|${latitude}|${longitude}|${places.map((place) => place.address).sort().join("||")}`;
   const saved = cache.get(key);
   if (saved && saved.expires > Date.now()) {
     return NextResponse.json({ businesses: saved.businesses });
@@ -49,7 +50,9 @@ export async function GET(request: Request) {
 
   let distances: Map<string, number>;
   try {
+    loadAddressPoints();
     distances = await nearbyDistances({ latitude, longitude }, places);
+    saveAddressPoints();
   } catch {
     return NextResponse.json({ error: "Couldn't check which shops are nearby." }, { status: 502 });
   }

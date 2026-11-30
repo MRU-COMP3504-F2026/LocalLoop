@@ -9,16 +9,65 @@ import type { BusinessRecord } from "@/lib/database";
 type NearbyBusiness = BusinessRecord & { distanceMeters: number };
 
 const PAGE_SIZE = 10;
+const MAX_PAGES = 10;
+const DEFAULT_DISTANCE = "10000";
 
 const DISTANCES = [
-  { label: "Any distance", meters: "" },
-  { label: "Within 1 km", meters: "1000" },
+  { label: "Within 10 km", meters: DEFAULT_DISTANCE },
   { label: "Within 5 km", meters: "5000" },
-  { label: "Within 10 km", meters: "10000" },
+  { label: "Within 1 km", meters: "1000" },
+  { label: "Any distance", meters: "" },
 ];
+
+const INTERESTS_KEY = "localloop-shopper-interests";
+const PREF_KEY = "localloop-shopper-prefs";
+
+const INTEREST_ALIASES: Record<string, string[]> = {
+  coffee: ["coffee", "cafe", "café", "espresso", "roaster"],
+  books: ["book"],
+  ceramics: ["ceramic", "pottery"],
+  clothing: ["clothing", "apparel"],
+  markets: ["market"],
+  workshops: ["workshop"],
+};
 
 const fieldClass =
   "mt-2 h-12 w-full rounded-2xl border border-transparent bg-loop-cream px-4 text-base text-loop-green-dark outline-none focus:border-loop-green";
+
+function readInterests() {
+  if (typeof window === "undefined") return [];
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(INTERESTS_KEY) ?? "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+function readMatchInterests() {
+  if (typeof window === "undefined") return true;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PREF_KEY) ?? "null") as { matchInterests?: unknown } | null;
+    if (saved && typeof saved.matchInterests === "boolean") return saved.matchInterests;
+  } catch {
+    // leave the default on
+  }
+  return true;
+}
+
+function interestNeedles(interest: string) {
+  const word = interest.trim().toLowerCase();
+  if (!word) return [];
+  const aliases = INTEREST_ALIASES[word] ?? [];
+  const stemmed = word.endsWith("s") && word.length > 4 ? [word.slice(0, -1)] : [];
+  return [...new Set([word, ...stemmed, ...aliases])];
+}
+
+function matchesInterests(business: NearbyBusiness, interests: string[]) {
+  const text = [business.name, business.category, business.description].filter(Boolean).join(" ").toLowerCase();
+  return interests.some((interest) => interestNeedles(interest).some((needle) => text.includes(needle)));
+}
 
 function categoryParts(value: string | null) {
   return (value ?? "")
@@ -39,7 +88,10 @@ export default function ExploreList() {
   const [page, setPage] = useState(0);
   const [nameQuery, setNameQuery] = useState("");
   const [category, setCategory] = useState("");
-  const [maxDistance, setMaxDistance] = useState("");
+  const [maxDistance, setMaxDistance] = useState(DEFAULT_DISTANCE);
+  const [interests, setInterests] = useState<string[]>([]);
+  const [useInterests, setUseInterests] = useState(true);
+  const [filtersReady, setFiltersReady] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
   const DEFAULT_BUSINESS_IMAGE = "/images/business-1.jpg";
   const latitude = location ? rounded(location.latitude) : null;
@@ -79,6 +131,12 @@ export default function ExploreList() {
     return () => controller.abort();
   }, [latitude, longitude]);
 
+  useEffect(() => {
+    setInterests(readInterests());
+    setUseInterests(readMatchInterests());
+    setFiltersReady(true);
+  }, []);
+
   const categories = useMemo(() => {
     const names = new Set<string>();
     for (const business of businesses) {
@@ -90,19 +148,27 @@ export default function ExploreList() {
   const filtered = useMemo(() => {
     const name = nameQuery.trim().toLowerCase();
     const limit = maxDistance ? Number(maxDistance) : null;
-    return businesses.filter((business) => {
-      if (name && !business.name.toLowerCase().includes(name)) return false;
-      if (category && !categoryParts(business.category).some((part) => part.toLowerCase() === category.toLowerCase())) {
-        return false;
-      }
-      if (limit !== null && business.distanceMeters > limit) return false;
-      return true;
-    });
-  }, [businesses, nameQuery, category, maxDistance]);
+    const byInterest = useInterests && interests.length > 0 && !name && !category;
+    const matches = businesses
+      .filter((business) => {
+        if (name && !business.name.toLowerCase().includes(name)) return false;
+        if (category && !categoryParts(business.category).some((part) => part.toLowerCase() === category.toLowerCase())) {
+          return false;
+        }
+        if (byInterest && !matchesInterests(business, interests)) return false;
+        if (limit !== null && business.distanceMeters > limit) return false;
+        return true;
+      })
+      .sort((a, b) => a.distanceMeters - b.distanceMeters);
+
+    // a named search can reach a shop however far it is. an open search stays on the first 10 pages.
+    if (limit === null && !name) return matches.slice(0, PAGE_SIZE * MAX_PAGES);
+    return matches;
+  }, [businesses, nameQuery, category, maxDistance, interests, useInterests]);
 
   useEffect(() => {
     setPage(0);
-  }, [nameQuery, category, maxDistance]);
+  }, [nameQuery, category, maxDistance, useInterests]);
 
   if (!location) {
     return <p className="text-loop-green">Add a location above to see shops near you.</p>;
@@ -119,6 +185,9 @@ export default function ExploreList() {
     return getBusinessImages(business)[0] ?? DEFAULT_BUSINESS_IMAGE;
   }
 
+  const namedSearch = nameQuery.trim().length > 0;
+  const interestFilter = filtersReady && useInterests && interests.length > 0 && !namedSearch && !category;
+  const showResults = !loading && !error && filtersReady;
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const visible = filtered.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
@@ -130,7 +199,8 @@ export default function ExploreList() {
 
   return (
     <>
-    <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="mb-6">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <label className="block text-sm sm:col-span-2 lg:col-span-1">
         Business name
         <input
@@ -162,15 +232,28 @@ export default function ExploreList() {
         </select>
       </label>
     </div>
-    {loading ? <p className="text-loop-green">Looking for shops near you...</p> : null}
+    {filtersReady && interests.length > 0 ? (
+      <button
+        type="button"
+        aria-pressed={useInterests}
+        onClick={() => setUseInterests((on) => !on)}
+        className={`mt-3 inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold ${
+          useInterests ? "bg-loop-green-dark text-white" : "border border-loop-border bg-white text-loop-green-dark"
+        }`}
+      >
+        My interests
+      </button>
+    ) : null}
+    </div>
+    {loading || !filtersReady ? <p className="text-loop-green">Looking for shops near you...</p> : null}
     {error ? <p className="text-sm text-red-700">{error}</p> : null}
-    {!loading && !error && businesses.length === 0 ? (
-      <p className="text-loop-green">No shops within 15 km of there.</p>
+    {showResults && businesses.length === 0 ? (
+      <p className="text-loop-green">No shops to show from there.</p>
     ) : null}
-    {!loading && !error && businesses.length > 0 && filtered.length === 0 ? (
-      <p className="text-loop-green">No shops match that search.</p>
+    {showResults && businesses.length > 0 && filtered.length === 0 ? (
+      <p className="text-loop-green">{interestFilter ? "No shops match your interests." : "No shops match that search."}</p>
     ) : null}
-    {visible.length > 0 ? (
+    {showResults && visible.length > 0 ? (
     <>
     <ul ref={listRef} className="grid scroll-mt-24 gap-4 md:grid-cols-2">
       {visible.map((business) => (

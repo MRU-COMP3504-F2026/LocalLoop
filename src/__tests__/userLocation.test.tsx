@@ -109,6 +109,10 @@ describe("user location", () => {
     fireEvent.mouseDown(screen.getByRole("option", { name: "Kensington Calgary, Alberta" }));
 
     expect(addressField()).toHaveValue("Kensington, Calgary, Alberta");
+    expect(readStoredUserLocation()?.source).toBe("device");
+
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Search" }));
+
     expect(screen.queryByText(/51\.05280/)).not.toBeInTheDocument();
     expect(clearWatch).toHaveBeenCalledWith(9);
     expect(readStoredUserLocation()).toMatchObject({

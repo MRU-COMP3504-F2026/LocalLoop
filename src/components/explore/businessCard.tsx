@@ -1,6 +1,5 @@
 // src/components/explore/businessCard.tsx
 import Link from "next/link";
-import Image from "next/image";
 
 interface BusinessCardProps {
   id: string;
@@ -17,11 +16,12 @@ export const BusinessCard = (props: BusinessCardProps) => {
     <article>
       <h2 className="font-serif text-xl text-loop-green-dark">{props.name}</h2>
 
-      <Image
+      <img
         src={props.imageUrl}
         alt={`${props.name} logo`}
-        width={100}
-        height={100}
+        width={96}
+        height={96}
+        decoding="async"
         className="mt-3 h-24 w-24 rounded-2xl object-cover"
       />
 

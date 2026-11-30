@@ -43,17 +43,18 @@ export default function UserLocationPanel() {
   const [settledQuery, setSettledQuery] = useState("");
   const [searchError, setSearchError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [pending, setPending] = useState<AddressSuggestion | null>(null);
   // focus after a pick was reopening the menu
   const skipFocus = useRef(false);
   const pickingDevice = useRef(false);
 
   useEffect(() => {
-    if (editing) return;
+    if (editing || pending) return;
     // leave "current location" up while the browser is still thinking
     if (pickingDevice.current && location?.source !== "device" && status !== "denied" && status !== "error") return;
     pickingDevice.current = false;
     setQuery(location?.label ?? "");
-  }, [editing, location?.label, status]);
+  }, [editing, location?.label, pending, status]);
 
   useEffect(() => {
     if (!open || !editing) return undefined;
@@ -107,7 +108,16 @@ export default function UserLocationPanel() {
   }
 
   function selectPlace(place: AddressSuggestion) {
+    setPending(null);
     chooseAddress(place);
+    setQuery(place.label);
+    setSuggestions([]);
+    closeChoices();
+  }
+
+  // fill the field now. shops wait until search or enter
+  function stagePlace(place: AddressSuggestion) {
+    setPending(place);
     setQuery(place.label);
     setSuggestions([]);
     closeChoices();
@@ -131,6 +141,12 @@ export default function UserLocationPanel() {
   const optionCount = 1 + (showPlaces ? suggestions.length : 0);
 
   function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (open) confirmHighlighted();
+      else applyPending();
+      return;
+    }
     if (!open) return;
 
     if (event.key === "ArrowDown") {
@@ -142,16 +158,19 @@ export default function UserLocationPanel() {
     } else if (event.key === "Escape") {
       setOpen(false);
       setEditing(false);
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      confirmHighlighted();
     }
   }
 
-  // same as enter. search itself isn't wired up yet
+  function applyPending() {
+    if (!pending) return;
+    selectPlace(pending);
+  }
+
   function confirmHighlighted() {
     if (!open) return;
     if (activeIndex === 0) {
+      const stillTyping = trimmed.length >= 3 && trimmed !== (location?.label ?? "");
+      if (stillTyping && suggestions.length === 0) return;
       selectDevice();
       return;
     }
@@ -209,7 +228,8 @@ export default function UserLocationPanel() {
               type="button"
               onMouseDown={(event) => {
                 event.preventDefault();
-                confirmHighlighted();
+                if (open) confirmHighlighted();
+                else applyPending();
               }}
               className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-loop-green-dark px-4 text-sm font-semibold text-white hover:bg-loop-green"
             >
@@ -249,8 +269,8 @@ export default function UserLocationPanel() {
                         type="button"
                         role="option"
                         aria-selected={activeIndex === index + 1}
-                        onMouseDown={(event) => pressChoice(event, () => selectPlace(place))}
-                        onClick={(event) => pressChoice(event, () => selectPlace(place))}
+                        onMouseDown={(event) => pressChoice(event, () => stagePlace(place))}
+                        onClick={(event) => pressChoice(event, () => stagePlace(place))}
                         className={`flex w-full items-center gap-3 px-4 py-3 text-left ${
                           activeIndex === index + 1 ? "bg-loop-sage" : "hover:bg-loop-cream"
                         }`}

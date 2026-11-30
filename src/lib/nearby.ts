@@ -52,6 +52,20 @@ export function formatDistance(meters: number) {
   return `${shown} km away`;
 }
 
+export function rememberPoint(address: string, point: PlacePoint) {
+  const key = address.trim().toLowerCase();
+  if (!key) return;
+  located.set(key, point);
+}
+
+export function rememberedPoints() {
+  const saved: Record<string, PlacePoint> = {};
+  for (const [address, point] of located) {
+    if (point) saved[address] = point;
+  }
+  return saved;
+}
+
 export async function locateAddress(address: string, fetchImpl: typeof fetch = fetch) {
   const key = address.trim().toLowerCase();
   if (!key) return null;
@@ -97,7 +111,7 @@ export async function nearbyDistances(
       if (!point) continue;
       locatedCount += 1;
       const meters = distanceMeters(origin, point);
-      if (isNearby(meters)) distances.set(place.id, meters);
+      if (Number.isFinite(meters) && meters >= 0) distances.set(place.id, meters);
     }
   }
 
