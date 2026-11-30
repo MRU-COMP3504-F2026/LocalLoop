@@ -1,13 +1,12 @@
 /**
  * @jest-environment node
  */
-// photon lookup. a typed house number still shows up when the map only has the street
 import { GET } from "@/app/api/geocode/route";
 
-function photonResponse(features: unknown[]) {
+function nominatimResponse(rows: unknown[]) {
   return {
     ok: true,
-    json: async () => ({ type: "FeatureCollection", features }),
+    json: async () => rows,
   };
 }
 
@@ -18,17 +17,20 @@ describe("GET /api/geocode", () => {
 
   it("returns a street address with its house number", async () => {
     (global.fetch as jest.Mock).mockResolvedValue(
-      photonResponse([
+      nominatimResponse([
         {
-          properties: {
-            type: "house",
-            housenumber: "800",
-            street: "Macleod Trail SE",
-            district: "Downtown Commercial Core",
+          category: "place",
+          type: "house",
+          name: "800",
+          lat: "51.0455062",
+          lon: "-114.0564712",
+          address: {
+            house_number: "800",
+            road: "Macleod Trail SE",
+            suburb: "Downtown Commercial Core",
             city: "Calgary",
             state: "Alberta",
           },
-          geometry: { coordinates: [-114.0564712, 51.0455062] },
         },
       ]),
     );
@@ -52,26 +54,32 @@ describe("GET /api/geocode", () => {
 
   it("keeps a typed house number on the matching street", async () => {
     (global.fetch as jest.Mock).mockResolvedValue(
-      photonResponse([
+      nominatimResponse([
         {
-          properties: {
-            type: "street",
-            name: "Kensington Road NW",
-            district: "Hillhurst",
+          category: "highway",
+          type: "tertiary",
+          name: "Kensington Road NW",
+          lat: "51.0525217",
+          lon: "-114.0932563",
+          address: {
+            road: "Kensington Road NW",
+            suburb: "Hillhurst",
             city: "Calgary",
             state: "Alberta",
           },
-          geometry: { coordinates: [-114.0932563, 51.0525217] },
         },
         {
-          properties: {
-            type: "street",
-            name: "Kensington Road NW",
-            district: "West Hillhurst",
+          category: "highway",
+          type: "tertiary",
+          name: "Kensington Road NW",
+          lat: "51.0525003",
+          lon: "-114.114398",
+          address: {
+            road: "Kensington Road NW",
+            suburb: "West Hillhurst",
             city: "Calgary",
             state: "Alberta",
           },
-          geometry: { coordinates: [-114.114398, 51.0525003] },
         },
       ]),
     );
@@ -94,38 +102,47 @@ describe("GET /api/geocode", () => {
 
   it("uses the typed house number instead of a nearby one on that street", async () => {
     (global.fetch as jest.Mock).mockResolvedValue(
-      photonResponse([
+      nominatimResponse([
         {
-          properties: {
-            type: "house",
-            housenumber: "3320",
-            street: "17 Avenue SW",
-            district: "Killarney",
+          category: "place",
+          type: "house",
+          name: "3320",
+          lat: "51.0380995",
+          lon: "-114.1347366",
+          address: {
+            house_number: "3320",
+            road: "17 Avenue SW",
+            suburb: "Killarney",
             city: "Calgary",
             state: "Alberta",
           },
-          geometry: { coordinates: [-114.1347366, 51.0380995] },
         },
         {
-          properties: {
-            type: "house",
-            housenumber: "1234",
-            street: "Lansdowne Avenue SW",
-            district: "Elbow Park",
+          category: "place",
+          type: "house",
+          name: "1234",
+          lat: "51.0160255",
+          lon: "-114.0892231",
+          address: {
+            house_number: "1234",
+            road: "Lansdowne Avenue SW",
+            suburb: "Elbow Park",
             city: "Calgary",
             state: "Alberta",
           },
-          geometry: { coordinates: [-114.0892231, 51.0160255] },
         },
         {
-          properties: {
-            type: "street",
-            name: "17 Avenue SW",
-            district: "Signal Hill",
+          category: "highway",
+          type: "primary",
+          name: "17 Avenue SW",
+          lat: "51.0375218",
+          lon: "-114.1821685",
+          address: {
+            road: "17 Avenue SW",
+            suburb: "Signal Hill",
             city: "Calgary",
             state: "Alberta",
           },
-          geometry: { coordinates: [-114.1821685, 51.0375218] },
         },
       ]),
     );
@@ -144,6 +161,153 @@ describe("GET /api/geocode", () => {
     expect(body.results.map((place: { title: string }) => place.title)).not.toContain("1234 Lansdowne Avenue SW");
   });
 
+  it("keeps calgary streets and drops the highway south of the city", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue(
+      nominatimResponse([
+        {
+          category: "highway",
+          type: "trunk",
+          name: "Macleod Trail",
+          lat: "50.8482209",
+          lon: "-114.0228694",
+          address: {
+            road: "Macleod Trail",
+            suburb: "Heritage Pointe",
+            state: "Alberta",
+          },
+        },
+        {
+          category: "highway",
+          type: "primary",
+          name: "Macleod Trail SE",
+          lat: "50.91",
+          lon: "-114.07",
+          address: {
+            road: "Macleod Trail SE",
+            suburb: "Millrise",
+            city: "Calgary",
+            state: "Alberta",
+          },
+        },
+        {
+          category: "highway",
+          type: "primary",
+          name: "Macleod Trail SE",
+          lat: "51.04",
+          lon: "-114.06",
+          address: {
+            road: "Macleod Trail SE",
+            suburb: "Victoria Park",
+            city: "Calgary",
+            state: "Alberta",
+          },
+        },
+        {
+          category: "highway",
+          type: "primary",
+          name: "Macleod Trail SW",
+          lat: "51.02",
+          lon: "-114.07",
+          address: {
+            road: "Macleod Trail SW",
+            suburb: "Windsor Park",
+            city: "Calgary",
+            state: "Alberta",
+          },
+        },
+        {
+          category: "highway",
+          type: "primary",
+          name: "Macleod Trail",
+          lat: "43.65",
+          lon: "-79.4",
+          address: {
+            road: "Macleod Trail",
+            city: "Toronto",
+            state: "Ontario",
+          },
+        },
+      ]),
+    );
+
+    const response = await GET(new Request("http://localhost/api/geocode?q=Macleod%20Trail"));
+    const body = await response.json();
+    const called = String((global.fetch as jest.Mock).mock.calls[0][0]);
+
+    expect(called).toContain("Calgary");
+    expect(called).toContain("countrycodes=ca");
+    expect(body.results.map((place: { title: string }) => place.title)).toEqual([
+      "Macleod Trail SE",
+      "Macleod Trail SW",
+    ]);
+    expect(body.results[0].subtitle).toBe("Victoria Park, Calgary, Alberta");
+    expect(body.results[0].latitude).toBe(51.04);
+  });
+
+  it("follows quadrant streets when the plain name is only a station", async () => {
+    (global.fetch as jest.Mock).mockImplementation((url: URL) => {
+      const q = decodeURIComponent(String(url)).replace(/\+/g, " ");
+      if (q.includes("Centre Street N,")) {
+        return nominatimResponse([
+          {
+            category: "highway",
+            type: "secondary",
+            name: "Centre Street N",
+            lat: "51.05",
+            lon: "-114.06",
+            address: {
+              road: "Centre Street N",
+              suburb: "Crescent Heights",
+              city: "Calgary",
+              state: "Alberta",
+            },
+          },
+        ]);
+      }
+      if (q.includes("Centre Street S,")) {
+        return nominatimResponse([
+          {
+            category: "highway",
+            type: "secondary",
+            name: "Centre Street S",
+            lat: "51.02",
+            lon: "-114.06",
+            address: {
+              road: "Centre Street S",
+              suburb: "Manchester",
+              city: "Calgary",
+              state: "Alberta",
+            },
+          },
+        ]);
+      }
+      return nominatimResponse([
+        {
+          category: "railway",
+          type: "station",
+          name: "Centre Street",
+          lat: "51.046",
+          lon: "-114.06",
+          address: {
+            road: "7 Avenue SE",
+            suburb: "Downtown Commercial Core",
+            city: "Calgary",
+            state: "Alberta",
+          },
+        },
+      ]);
+    });
+
+    const response = await GET(new Request("http://localhost/api/geocode?q=Centre%20Street"));
+    const body = await response.json();
+
+    expect(body.results.map((place: { title: string }) => place.title)).toEqual([
+      "Centre Street N",
+      "Centre Street S",
+    ]);
+    expect(body.results.map((place: { label: string }) => place.label).join(" ")).not.toContain("7 Avenue");
+  });
+
   it("rejects an empty address", async () => {
     const response = await GET(new Request("http://localhost/api/geocode?q=%20%20"));
     expect(response.status).toBe(400);
@@ -151,7 +315,7 @@ describe("GET /api/geocode", () => {
   });
 
   it("returns no places when nothing matches", async () => {
-    (global.fetch as jest.Mock).mockResolvedValue(photonResponse([]));
+    (global.fetch as jest.Mock).mockResolvedValue(nominatimResponse([]));
 
     const response = await GET(new Request("http://localhost/api/geocode?q=nowhere-xyz"));
     expect(response.status).toBe(200);

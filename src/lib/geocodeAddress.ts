@@ -6,8 +6,17 @@ export type AddressSuggestion = {
   subtitle: string;
 };
 
-export async function searchAddresses(query: string, signal?: AbortSignal): Promise<AddressSuggestion[]> {
-  const response = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, { signal });
+export async function searchAddresses(
+  query: string,
+  signal?: AbortSignal,
+  near?: { latitude: number; longitude: number },
+): Promise<AddressSuggestion[]> {
+  const params = new URLSearchParams({ q: query });
+  if (near && Number.isFinite(near.latitude) && Number.isFinite(near.longitude)) {
+    params.set("lat", near.latitude.toFixed(2));
+    params.set("lng", near.longitude.toFixed(2));
+  }
+  const response = await fetch(`/api/geocode?${params.toString()}`, { signal });
   const body = (await response.json().catch(() => null)) as { results?: AddressSuggestion[]; error?: string } | null;
 
   if (!response.ok || !body || !Array.isArray(body.results)) {

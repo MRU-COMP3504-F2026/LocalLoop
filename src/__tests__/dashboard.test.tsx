@@ -109,7 +109,7 @@ describe("BusinessDashboard", () => {
       </>,
     );
     expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
-    expect(screen.getByRole("link", { name: "Account" })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/dashboard");
     expect(screen.getByRole("link", { name: "Listings" })).toHaveAttribute("href", "/product");
     expect((await screen.findAllByRole("link", { name: "Preview" }))[0]).toHaveAttribute(
       "href",
@@ -142,16 +142,13 @@ describe("BusinessDashboard", () => {
     expect(screen.queryByAltText("handmade ceramics on the studio shelves")).not.toBeInTheDocument();
   });
 
-  it("uses the studio photos", async () => {
+  it("leaves the signed-in card blank when no cover photo was added", async () => {
     renderWithAccount(<BusinessDashboard />);
-    expect(await screen.findByAltText("maker working at the studio bench")).toHaveAttribute(
-      "src",
-      "/images/business-1.jpg",
-    );
-    expect(screen.getByAltText("handmade ceramics on the studio shelves")).toHaveAttribute(
-      "src",
-      "/images/profile-header.jpg",
-    );
+    expect(await screen.findByText("Moss & Clay Studio")).toBeInTheDocument();
+    expect(screen.queryByAltText("maker working at the studio bench")).not.toBeInTheDocument();
+    expect(document.querySelector("#account img")).toBeNull();
+    expect(screen.queryByAltText("handmade ceramics on the studio shelves")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
   it("flips the preference switches", async () => {

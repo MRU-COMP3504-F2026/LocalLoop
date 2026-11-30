@@ -3,18 +3,23 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signOutAccount } from "@/lib/auth";
-import { loadSessionBusiness, readShowEmail, setShowEmail } from "@/lib/database";
+import {
+  getBusiness,
+  loadSessionBusiness,
+  readImageUrls,
+  readShowEmail,
+  readShowPhone,
+  setShowEmail,
+  setShowPhone,
+  type BusinessRecord,
+} from "@/lib/database";
 import {
   getDashboardBusiness,
   type OwnerBusiness,
 } from "@/lib/ownerBusiness";
 import { useCreatedShop, type CreatedShop } from "@/hooks/useCreatedShop";
 import { hoursByDay } from "@/lib/hours";
-
-const IMAGES = {
-  business: "/images/business-1.jpg",
-  profile: "/images/profile-header.jpg",
-};
+import ToggleRow from "@/components/toggleRow";
 
 const PREF_KEY = "localloop-owner-prefs";
 
@@ -25,52 +30,27 @@ const defaultPrefs = {
   appearInSearch: true,
   showAddress: false,
   showEmail: false,
+  showPhone: false,
 };
 
 type Prefs = typeof defaultPrefs;
 
-function ToggleRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between border-t border-loop-border py-4 text-left first:border-t-0 first:pt-0 last:pb-0"
-    >
-      <span className="font-semibold">{label}</span>
-      <span
-        className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-loop-green-dark" : "bg-loop-border"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-transform ${
-            checked ? "translate-x-5" : "translate-x-0.5"
-          }`}
-        />
-      </span>
-    </button>
-  );
+function coverFromBusiness(business: OwnerBusiness | null) {
+  if (!business || !("opening_hours" in business)) return "";
+  const hours = business.opening_hours;
+  if (!hours || typeof hours !== "object") return "";
+  return readImageUrls(hours as Record<string, unknown>)[0] ?? "";
 }
 
 function ProfileDetails({ created }: { created: CreatedShop | null }) {
   if (!created) {
-    return <p className="mt-3 text-loop-green">Photos, hours, and bio</p>;
+    return <p className="mt-2 text-sm text-loop-green">What neighbors see on your page.</p>;
   }
 
   return (
-    <div className="mt-3 space-y-2 text-sm text-loop-green">
-      <p>{created.description || "No description yet."}</p>
-      <p>{hoursByDay(created.hours)}</p>
+    <div className="mt-2 space-y-2 text-sm text-loop-green">
+      <p className="line-clamp-2">{created.description || "No description yet."}</p>
+      <p className="line-clamp-2">{hoursByDay(created.hours)}</p>
       {created.onlineStore ? (
         <a href={created.onlineStore} className="inline-block font-semibold underline hover:text-loop-green-dark">
           {created.onlineStore}
@@ -90,16 +70,24 @@ export default function BusinessDashboard() {
     const load = loadSessionBusiness().then((result) => result ?? getDashboardBusiness());
 
     load
-      .then((result) => {
-        if (cancelled) return;
+      .then(async (result) => {
+        if (cancelled || !result) return;
         setBusiness(result);
-        if (result && "opening_hours" in result) {
-          const hours = result.opening_hours;
-          setPrefs((current) => ({
-            ...current,
-            showEmail: readShowEmail(hours && typeof hours === "object" ? (hours as Record<string, unknown>) : null),
-          }));
-        }
+        const full =
+          "opening_hours" in result
+            ? (result as BusinessRecord)
+            : await getBusiness(result.business_id).catch(() => null);
+        if (cancelled || !full || !("opening_hours" in full)) return;
+        const savedHours =
+          full.opening_hours && typeof full.opening_hours === "object"
+            ? (full.opening_hours as Record<string, unknown>)
+            : null;
+        setBusiness(full);
+        setPrefs((current) => ({
+          ...current,
+          showEmail: readShowEmail(savedHours),
+          showPhone: readShowPhone(savedHours),
+        }));
       })
       .catch(() => undefined);
 
@@ -131,6 +119,9 @@ export default function BusinessDashboard() {
     if (key === "showEmail" && business?.business_id) {
       void setShowEmail(business.business_id, value).catch(() => undefined);
     }
+    if (key === "showPhone" && business?.business_id) {
+      void setShowPhone(business.business_id, value).catch(() => undefined);
+    }
   }
 
   const shown: OwnerBusiness | null = created
@@ -143,18 +134,13 @@ export default function BusinessDashboard() {
         location: created.location || null,
       }
     : business;
-  const heroImage = created?.imageSrc || (business ? IMAGES.business : "");
-  const profileImage = created
-    ? (created.images[1] ?? created.imageSrc)
-    : business
-      ? IMAGES.profile
-      : "";
+  const coverPhoto = created?.imageSrc || coverFromBusiness(business);
 
   return (
     <main className="min-h-screen bg-loop-cream text-loop-green-dark md:pb-10">
       <div className="mx-auto flex w-full max-w-[430px] flex-col px-5 pt-8 md:max-w-6xl md:px-8 lg:px-10">
         <header>
-          <p className="text-sm uppercase tracking-[0.2em] text-loop-green">your account</p>
+          <p className="text-sm uppercase tracking-[0.2em] text-loop-green">your settings</p>
           <h1 className="mt-3 font-serif text-[2.4rem] leading-tight md:text-5xl lg:text-6xl">
             settings
           </h1>
@@ -164,15 +150,15 @@ export default function BusinessDashboard() {
         <section
           id="account"
           className={`mt-8 scroll-mt-6 overflow-hidden rounded-[28px] bg-loop-sage md:mt-10 md:scroll-mt-24 ${
-            heroImage
+            coverPhoto
               ? "md:grid md:grid-cols-[220px_minmax(0,1fr)] md:items-stretch lg:grid-cols-[280px_minmax(0,1fr)]"
               : ""
           }`}
         >
-          {heroImage ? (
+          {coverPhoto ? (
             <img
-              src={heroImage}
-              alt={created ? "" : "maker working at the studio bench"}
+              src={coverPhoto}
+              alt=""
               className="h-44 w-full object-cover md:h-full"
             />
           ) : null}
@@ -190,7 +176,7 @@ export default function BusinessDashboard() {
           </div>
         </section>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
           <div className="grid gap-4">
           <section className="rounded-[28px] bg-white p-5">
             <h2 className="font-serif text-xl md:text-2xl">preferences</h2>
@@ -227,9 +213,14 @@ export default function BusinessDashboard() {
             <h2 className="font-serif text-xl md:text-2xl">contact</h2>
             <div className="mt-4">
               <ToggleRow
-                label="Show email"
+                label="Show email on profile"
                 checked={prefs.showEmail}
                 onChange={(next) => updatePref("showEmail", next)}
+              />
+              <ToggleRow
+                label="Show phone on profile"
+                checked={prefs.showPhone}
+                onChange={(next) => updatePref("showPhone", next)}
               />
               <a
                 href="mailto:hello@localloop.ca"
@@ -244,24 +235,15 @@ export default function BusinessDashboard() {
           </section>
           </div>
 
-          <section className="flex flex-col overflow-hidden rounded-[28px] bg-white">
-            {profileImage ? (
-              <img
-                src={profileImage}
-                alt={created ? "" : "handmade ceramics on the studio shelves"}
-                className="h-36 w-full object-cover md:h-44"
-              />
-            ) : null}
-            <div className="flex flex-1 flex-col p-5">
-              <h2 className="font-serif text-xl md:text-2xl">public profile</h2>
-              <ProfileDetails created={created} />
-              <Link
-                href="/profile"
-                className="mt-6 inline-flex w-full items-center justify-center rounded-full bg-loop-green-dark px-5 py-3.5 text-center text-sm font-semibold text-white hover:bg-loop-green md:mt-auto md:w-auto md:self-start md:px-8"
-              >
-                Open profile
-              </Link>
-            </div>
+          <section className="rounded-[28px] bg-white p-5">
+            <h2 className="font-serif text-xl md:text-2xl">public profile</h2>
+            <ProfileDetails created={created} />
+            <Link
+              href="/profile"
+              className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-loop-green-dark px-5 text-center text-sm font-semibold text-white hover:bg-loop-green sm:w-auto sm:px-8"
+            >
+              Open profile
+            </Link>
           </section>
         </div>
 
