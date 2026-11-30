@@ -118,8 +118,12 @@ export function readShowEmail(value: Record<string, unknown> | null): boolean {
   return value?.show_email === true;
 }
 
-function hoursPayload(hours: BusinessHours, imageUrls: string[], showEmail = false) {
-  return { ...hours, image_urls: imageUrls, show_email: showEmail };
+export function readShowPhone(value: Record<string, unknown> | null): boolean {
+  return value?.show_phone === true;
+}
+
+function hoursPayload(hours: BusinessHours, imageUrls: string[], showEmail = false, showPhone = false) {
+  return { ...hours, image_urls: imageUrls, show_email: showEmail, show_phone: showPhone };
 }
 
 export async function accountTypesForEmail(email: string): Promise<string[]> {
@@ -130,17 +134,25 @@ export async function accountTypesForEmail(email: string): Promise<string[]> {
     .filter((type): type is string => typeof type === "string" && type.length > 0);
 }
 
-export async function setShowEmail(businessId: string, showEmail: boolean): Promise<void> {
+async function saveHoursFlag(businessId: string, flag: "show_email" | "show_phone", on: boolean): Promise<void> {
   const current = await getBusiness(businessId);
   const openingHours = {
     ...(current?.opening_hours ?? {}),
-    show_email: showEmail,
+    [flag]: on,
   };
   const { error } = await supabase
     .from("Businesses")
     .update({ opening_hours: openingHours })
     .eq("business_id", businessId);
   if (error) throw error;
+}
+
+export function setShowEmail(businessId: string, showEmail: boolean): Promise<void> {
+  return saveHoursFlag(businessId, "show_email", showEmail);
+}
+
+export function setShowPhone(businessId: string, showPhone: boolean): Promise<void> {
+  return saveHoursFlag(businessId, "show_phone", showPhone);
 }
 
 export function readBusinessId() {
@@ -287,7 +299,12 @@ export async function updateBusiness(
       address: input.location,
       location: input.location,
       online_store: input.onlineStore,
-      opening_hours: hoursPayload(input.hours, input.imageUrls, readShowEmail(current?.opening_hours ?? null)),
+      opening_hours: hoursPayload(
+        input.hours,
+        input.imageUrls,
+        readShowEmail(current?.opening_hours ?? null),
+        readShowPhone(current?.opening_hours ?? null),
+      ),
     })
     .eq("business_id", businessId);
 

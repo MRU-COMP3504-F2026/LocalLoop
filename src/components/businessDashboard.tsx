@@ -3,7 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signOutAccount } from "@/lib/auth";
-import { loadSessionBusiness, readShowEmail, setShowEmail } from "@/lib/database";
+import {
+  getBusiness,
+  loadSessionBusiness,
+  readShowEmail,
+  readShowPhone,
+  setShowEmail,
+  setShowPhone,
+  type BusinessRecord,
+} from "@/lib/database";
 import {
   getDashboardBusiness,
   type OwnerBusiness,
@@ -25,6 +33,7 @@ const defaultPrefs = {
   appearInSearch: true,
   showAddress: false,
   showEmail: false,
+  showPhone: false,
 };
 
 type Prefs = typeof defaultPrefs;
@@ -44,7 +53,7 @@ function ToggleRow({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between border-t border-loop-border py-4 text-left first:border-t-0 first:pt-0 last:pb-0"
+      className="flex w-full items-center justify-between gap-4 border-t border-loop-border py-4 text-left first:border-t-0 first:pt-0 last:pb-0"
     >
       <span className="font-semibold">{label}</span>
       <span
@@ -90,16 +99,24 @@ export default function BusinessDashboard() {
     const load = loadSessionBusiness().then((result) => result ?? getDashboardBusiness());
 
     load
-      .then((result) => {
-        if (cancelled) return;
+      .then(async (result) => {
+        if (cancelled || !result) return;
         setBusiness(result);
-        if (result && "opening_hours" in result) {
-          const hours = result.opening_hours;
-          setPrefs((current) => ({
-            ...current,
-            showEmail: readShowEmail(hours && typeof hours === "object" ? (hours as Record<string, unknown>) : null),
-          }));
-        }
+        const full =
+          "email" in result
+            ? (result as BusinessRecord)
+            : await getBusiness(result.business_id).catch(() => null);
+        if (cancelled || !full || !("opening_hours" in full)) return;
+        const savedHours =
+          full.opening_hours && typeof full.opening_hours === "object"
+            ? (full.opening_hours as Record<string, unknown>)
+            : null;
+        setBusiness(full);
+        setPrefs((current) => ({
+          ...current,
+          showEmail: readShowEmail(savedHours),
+          showPhone: readShowPhone(savedHours),
+        }));
       })
       .catch(() => undefined);
 
@@ -131,6 +148,9 @@ export default function BusinessDashboard() {
     if (key === "showEmail" && business?.business_id) {
       void setShowEmail(business.business_id, value).catch(() => undefined);
     }
+    if (key === "showPhone" && business?.business_id) {
+      void setShowPhone(business.business_id, value).catch(() => undefined);
+    }
   }
 
   const shown: OwnerBusiness | null = created
@@ -154,7 +174,7 @@ export default function BusinessDashboard() {
     <main className="min-h-screen bg-loop-cream text-loop-green-dark md:pb-10">
       <div className="mx-auto flex w-full max-w-[430px] flex-col px-5 pt-8 md:max-w-6xl md:px-8 lg:px-10">
         <header>
-          <p className="text-sm uppercase tracking-[0.2em] text-loop-green">your account</p>
+          <p className="text-sm uppercase tracking-[0.2em] text-loop-green">your settings</p>
           <h1 className="mt-3 font-serif text-[2.4rem] leading-tight md:text-5xl lg:text-6xl">
             settings
           </h1>
@@ -227,9 +247,14 @@ export default function BusinessDashboard() {
             <h2 className="font-serif text-xl md:text-2xl">contact</h2>
             <div className="mt-4">
               <ToggleRow
-                label="Show email"
+                label="Show email on profile"
                 checked={prefs.showEmail}
                 onChange={(next) => updatePref("showEmail", next)}
+              />
+              <ToggleRow
+                label="Show phone on profile"
+                checked={prefs.showPhone}
+                onChange={(next) => updatePref("showPhone", next)}
               />
               <a
                 href="mailto:hello@localloop.ca"

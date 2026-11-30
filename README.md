@@ -62,7 +62,7 @@ With a filled-in `.env.local`, accounts, shops, products, services, and photos a
 - Editing that profile, and a public preview of the same shop
 - Adding, editing, and removing products and services, including photos. Listings shows them. Opening one from the preview shows the full description
 - Explore lists the businesses saved in the database
-- The account page, including the Show email switch. That choice is saved with the shop. The other switches stay in this browser
+- Settings has Show email on profile and Show phone on profile. Both are saved with the shop. The other switches stay in this browser
 
 ## Not done yet
 

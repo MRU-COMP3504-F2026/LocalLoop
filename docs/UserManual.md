@@ -63,8 +63,8 @@ As of its current iteration, LocalLoop is a web platform which can facilitate th
 - Profile creation: the opening screen will prompt users to “join the loop” to create either a new business profile or shopper account. Upon choosing to create a business profile, users may provide information regarding their business’s name, email, categories, images, a brief description, hours, location, and an online store link before publicizing the profile.
 - Edit profile: the edit profile page allows users to edit details regarding their account with the exception of the account password.
 - Populate product/service listing: a tab which enables users to access their current listing and add a product or service. From here, users may add the product/service name, type, description, images, price, and quantity. You can edit or remove one later.
-- Preview account: upon accessing the tab, business users can preview the profile and how shoppers will see their profile from their inputted details to listings. The page goes about, gallery, products and services, then hours. Visit only shows up if there is an online store. The email only shows up if “Show email” is turned on.
-- Edit account settings: the account page has a contact section with a “Show email” switch. That one controls whether other people can see the email. The other switches stay on this browser for now and don't change the public page yet. Sign out is on this page too.
+- Preview account: upon accessing the tab, business users can preview the profile and how shoppers will see their profile from their inputted details to listings. The page goes about, gallery, products and services, then hours. Visit only shows up if there is an online store. The email only shows up if “Show email on profile” is on. The phone only shows up if “Show phone on profile” is on.
+- Edit account settings: the Settings page has Show email on profile and Show phone on profile. Those control whether shoppers see that contact. The other switches stay on this browser for now and don't change the public page yet. Sign out is on this page too.
 
 The following features are still in development/WIP as of writing:
 - Location and neighbourhood filtering
@@ -73,7 +73,7 @@ The following features are still in development/WIP as of writing:
 - Purchase items/services (consumer)
 - Process purchases (business)
 - Changing the account password after signup
-- The account switches other than “Show email”
+- The account switches other than “Show email on profile” and “Show phone on profile”
 
 ## How to Report a Bug
 To report a bug, please create a new issue on GitHub Issues and assign both the label and type as “Bug”

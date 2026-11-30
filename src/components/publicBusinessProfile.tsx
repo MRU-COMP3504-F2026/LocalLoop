@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { getBusiness, listProducts, listServices, readHours, readImageUrls, readShowEmail, type BusinessRecord} from "@/lib/database";
+import { getBusiness, listProducts, listServices, readHours, readImageUrls, readShowEmail, readShowPhone, type BusinessRecord} from "@/lib/database";
 import type { BusinessHours } from "@/context/accounts/businessContext";
 import { previewWords } from "@/lib/offering";
 import type { ProductData } from "@/context/productContext";
@@ -158,11 +158,13 @@ export default function PublicBusinessProfile() {
       location: record.location ?? record.address ?? "",
       description: record.description ?? "",
       email: record.email ?? "",
+      phone: record.phone_number ?? "",
       categories: record.category?.split(" · ").filter(Boolean) ?? [],
       onlineStore: record.online_store ?? "",
       hours: readHours(record.opening_hours),
       images: readImageUrls(record.opening_hours),
       showEmail: readShowEmail(record.opening_hours),
+      showPhone: readShowPhone(record.opening_hours),
     }
   : null;
 
@@ -195,7 +197,9 @@ export default function PublicBusinessProfile() {
   const categories = view.categories;
   const images = view.images;
   const hasVisit = Boolean(view.onlineStore.trim());
-  const hasContact = view.showEmail && Boolean(view.email.trim());
+  const emailPublic = view.showEmail && Boolean(view.email.trim());
+  const phonePublic = view.showPhone && Boolean(view.phone.trim());
+  const hasContact = emailPublic || phonePublic;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col px-5 pt-8 pb-10 text-loop-green-dark md:px-8 lg:px-10">
@@ -310,12 +314,22 @@ export default function PublicBusinessProfile() {
         {hasContact ? (
           <section className="rounded-[28px] bg-white p-5 md:p-7">
             <h2 className="font-serif text-xl md:text-2xl">Contact</h2>
-            <a
-              href={`mailto:${view.email}`}
-              className="mt-3 block text-sm text-loop-green underline transition-colors duration-200 hover:text-loop-green-dark"
-            >
-              {view.email}
-            </a>
+            {emailPublic ? (
+              <a
+                href={`mailto:${view.email}`}
+                className="mt-3 block text-sm text-loop-green underline transition-colors duration-200 hover:text-loop-green-dark"
+              >
+                {view.email}
+              </a>
+            ) : null}
+            {phonePublic ? (
+              <a
+                href={`tel:${view.phone}`}
+                className="mt-3 block text-sm text-loop-green underline transition-colors duration-200 hover:text-loop-green-dark"
+              >
+                {view.phone}
+              </a>
+            ) : null}
           </section>
         ) : null}
       </div>
