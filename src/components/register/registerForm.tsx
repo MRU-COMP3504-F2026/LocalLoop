@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useAccount } from "@/context/accounts/accountContext";
 import { useBusiness } from "@/context/accounts/businessContext";
 import { signUpAccount } from "@/lib/auth";
-import { createBusiness, writeBusinessId } from "@/lib/database";
+import { createBusiness, writeAccountRole, writeBusinessId } from "@/lib/database";
 
 const RegisterForm = () => {
     const router = useRouter();
@@ -42,6 +42,7 @@ const RegisterForm = () => {
         void signUpAccount({
             name: accountData.username,
             email: accountData.email,
+            phone: accountData.phone,
             password: accountData.password,
             accountType: "business",
         })
@@ -49,14 +50,17 @@ const RegisterForm = () => {
                 const business = await createBusiness({
                     name: accountData.username,
                     email: accountData.email,
+                    phoneNumber: accountData.phone,
                     description: businessData.description,
                     category: businessData.category.join(" · "),
                     location: businessData.location,
                     onlineStore: businessData.onlineStore,
                     hours: businessData.openingHours,
                     images: businessData.images,
+                    ownerId: account.profileId || undefined,
                 });
                 writeBusinessId(business.business_id);
+                writeAccountRole("business");
                 if (account.needsConfirmation) {
                     setNotice("Check your email and confirm the account, then sign in.");
                     setSaving(false);

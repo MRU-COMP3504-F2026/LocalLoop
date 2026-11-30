@@ -6,6 +6,7 @@ export type AccountType = "business" | "client";
 type AccountData = {
     username: string;
     email: string;
+    phone: string;
     password: string;
     confirmPassword: string;
     accountType: AccountType;
@@ -22,6 +23,7 @@ type AccountProviderProps = {
 const initialAccountData: AccountData = {
     username: "",
     email: "",
+    phone: "",
     password: "",
     confirmPassword: "",
     accountType: "business",

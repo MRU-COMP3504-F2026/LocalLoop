@@ -26,8 +26,9 @@ localloop/
 - public				- Holds static files
 - icons				- Icon files
 - images			- Logos and photos
+- data				- Created while the app runs. `address-points.json` caches shop coordinates so explore does not look up every address again
 - src				- Contains all application code for the project
-- app				- Holds code for pages and backend routes
+- app				- Holds code for pages and backend routes, including `/api/geocode` and `/api/nearby`
 - components 			- Holds reusable React components
 - context			- React context providers for shared data
 - hooks				- Custom React Hooks
@@ -80,12 +81,17 @@ For a coverage report, use the following command instead:
 npm run test:coverage
 ```
 
-For user tests, run the software as instructed above in Prerequisites and Build. Signup, listings, and photos need a real `.env.local`. The automated tests do not.
+For user tests, run the software as instructed above in Prerequisites and Build. Signup, listings, and photos need a real `.env.local`. The automated tests do not. Address suggestions and shop distances call OpenStreetMap from the server. They do not use a Google key. The first nearby lookup for a new address is slow. After that, the point is written to `data/address-points.json`.
 
 As of writing, the following test suites have been built:
 - Home (partially built), `src/__tests__/home.test.tsx`
 - Business owner account, `src/__tests__/ownerBusiness.test.ts`
 - Business dashboard, `src/__tests__/dashboard.test.tsx`
+- Business profile, `src/__tests__/profile.test.tsx`
+- Explore filters, `src/__tests__/explore.test.tsx`
+- Explore location field, `src/__tests__/userLocation.test.tsx`
+- Address suggestions, `src/__tests__/geocodeRoute.test.ts`
+- Shop distances, `src/__tests__/nearby.test.ts`
 
 `src/__tests__/samples/sample.test.tsx` is just a dummy test. It isn't part of the app.
 
@@ -116,4 +122,5 @@ Do these on a local production build (`npm run build`, then `npm start`), not th
 - Signing up again with the same email and the same account type tells you to sign in instead
 - Create a business profile, add an offering, and publish. The data appears in the Supabase table editor
 - Image upload works and the image displays
+- On explore, set a location and confirm shops show with a distance
 - The README tag link opens the correct GitHub release

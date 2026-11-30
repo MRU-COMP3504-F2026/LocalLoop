@@ -9,6 +9,7 @@ import { previewWords } from "@/lib/offering";
 import type { ProductData } from "@/context/productContext";
 import type { ServiceData } from "@/context/serviceContext";
 import { DAYS, formatTime } from "@/lib/hours";
+import { formatMoney } from "@/lib/money";
 
 
 function GalleryCarousel({ images, name }: { images: string[]; name: string }) {
@@ -75,12 +76,6 @@ function GalleryCarousel({ images, name }: { images: string[]; name: string }) {
       ) : null}
     </section>
   );
-}
-
-function formatMoney(price: number) {
-  const rounded = Math.round(price * 100) / 100;
-  const amount = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
-  return `$${amount} CAD`;
 }
 
 export default function PublicBusinessProfile() {

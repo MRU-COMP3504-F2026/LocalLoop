@@ -4,6 +4,7 @@ import { useState, type SubmitEventHandler } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signUpAccount } from "@/lib/auth";
+import { writeAccountRole } from "@/lib/database";
 import { useAccount } from "@/context/accounts/accountContext";
 import AccountForm from "@/components/register/accountForm";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export default function ShopperForm() {
     void signUpAccount({
       name: accountData.username,
       email: accountData.email,
+      phone: accountData.phone,
       password: accountData.password,
       accountType: "client",
     })
@@ -42,6 +44,7 @@ export default function ShopperForm() {
           setSaving(false);
           return;
         }
+        writeAccountRole("client");
         router.push("/explore");
       })
       .catch((signUpError: Error) => {

@@ -50,6 +50,23 @@ const AccountForm = (props: AccountFormProps) => {
             </Field>
 
             <Field>
+                <FieldLabel htmlFor="phone">Phone number</FieldLabel>
+                <Input
+                    id="phone"
+                    className="h-11 rounded-2xl bg-loop-cream px-4"
+                    type="tel"
+                    autoComplete="tel"
+                    value={accountData.phone}
+                    onChange={(e) =>
+                        setAccountData({
+                            ...accountData,
+                            phone: e.target.value,
+                        })
+                    }
+                />
+            </Field>
+
+            <Field>
                 <FieldLabel htmlFor="password">Password*</FieldLabel>
                 <Input
                     id="password"

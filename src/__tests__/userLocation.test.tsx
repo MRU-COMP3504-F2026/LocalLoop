@@ -1,4 +1,3 @@
-// explore location: device watch, or pick an address from the list
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import UserLocationPanel from "@/components/explore/userLocationPanel";
 import { UserLocationProvider } from "@/context/userLocationContext";
@@ -109,6 +108,10 @@ describe("user location", () => {
     fireEvent.mouseDown(screen.getByRole("option", { name: "Kensington Calgary, Alberta" }));
 
     expect(addressField()).toHaveValue("Kensington, Calgary, Alberta");
+    expect(readStoredUserLocation()?.source).toBe("device");
+
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Search" }));
+
     expect(screen.queryByText(/51\.05280/)).not.toBeInTheDocument();
     expect(clearWatch).toHaveBeenCalledWith(9);
     expect(readStoredUserLocation()).toMatchObject({
