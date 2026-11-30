@@ -65,14 +65,14 @@ As of its current iteration, LocalLoop is a web platform which can facilitate th
 - Explore: set a location with Current location, or type an address, pick a suggestion, and press Search or Enter. Shops come back closest first. The distance filter starts at within 10 km. You can also type a business name or pick a category. Ten shops show at a time. Any distance with no name stops after 10 pages, so it does not dump every shop. If you type a shop name and set distance to any distance, that shop can show up even when it is far. If you saved interests and Match my interests is on, explore starts with those. My interests turns that filter off until you turn it back on.
 - Populate product/service listing: a tab which enables users to access their current listing and add a product or service. From here, users may add the product/service name, type, description, images, price, and quantity. You can edit or remove one later. A shopper can add one to the cart from the public page.
 - Cart: shoppers can change quantities or remove a line. The cart stays in this browser. Checkout says it isn't open yet, and the items stay put.
-- Preview account: business users can preview the profile and how shoppers will see it, from the details to the listings. The page goes about, gallery, products and services, then hours. Visit only shows up if there is an online store. The email only shows up if Show email is on. The phone only shows up if Show phone is on.
-- Settings: sign out is here. A business has Show email and Show phone, and those are saved with the shop. Both start off. A shopper has Match my interests, which is the starting filter on explore. The other switches on either settings page stay in this browser and don't change the public page.
+- Preview account: business users can preview the profile and how shoppers will see it, from the details to the listings. The page goes about, gallery, products and services, then hours. Visit only shows up if there is an online store. The email only shows up if Show email on profile is on. The phone only shows up if Show phone on profile is on.
+- Settings: sign out is here. A business has Show email on profile and Show phone on profile, and those are saved with the shop. Both start off. A shopper has Match my interests, which is the starting filter on explore. The other switches on either settings page stay in this browser and don't change the public page.
 
 The following features are still in development/WIP as of writing:
 - Purchase items/services (consumer)
 - Process purchases (business)
 - Changing the account password after signup
-- The settings switches other than Show email, Show phone, and Match my interests
+- The settings switches other than Show email on profile, Show phone on profile, and Match my interests
 
 ## How to Report a Bug
 To report a bug, please create a new issue on GitHub Issues and assign both the label and type as “Bug”

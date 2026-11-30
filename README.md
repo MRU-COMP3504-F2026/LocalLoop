@@ -65,7 +65,7 @@ With a filled-in `.env.local`, accounts, shops, products, services, and photos a
 - Explore asks for a location. Current location uses the browser. Typing an address shows suggestions, and the shop list updates after Search or Enter. Shops are closest first. Distance starts at within 10 km, and you can also filter by shop name or category. Ten shops per page. Any distance with no name stops at 10 pages. A shop name plus any distance can still find a shop farther away
 - A shopper can save interests on their profile. Explore starts from those when Match my interests is on. The My interests button on explore turns that filter off for this visit
 - The cart keeps products and services in this browser. You can change the quantity or remove a line. Checkout is not built yet
-- Settings. For a business, Show email and Show phone are saved with the shop. For a shopper, Match my interests is saved in this browser and is the starting filter on explore. The other switches stay in this browser
+- Settings. For a business, Show email on profile and Show phone on profile are saved with the shop. For a shopper, Match my interests is saved in this browser and is the starting filter on explore. The other switches stay in this browser
 
 Address suggestions and shop distances use OpenStreetMap. The first explore load after a new shop is added can take a while, because each address is looked up once. Later loads reuse `data/address-points.json`.
 

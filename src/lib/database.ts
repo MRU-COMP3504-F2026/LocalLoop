@@ -138,11 +138,11 @@ export async function accountTypesForEmail(email: string): Promise<string[]> {
     .filter((type): type is string => typeof type === "string" && type.length > 0);
 }
 
-export async function setShowEmail(businessId: string, showEmail: boolean): Promise<void> {
+async function saveHoursFlag(businessId: string, flag: "show_email" | "show_phone", on: boolean): Promise<void> {
   const current = await getBusiness(businessId);
   const openingHours = {
     ...(current?.opening_hours ?? {}),
-    show_email: showEmail,
+    [flag]: on,
   };
   const { error } = await supabase
     .from("Businesses")
@@ -151,17 +151,12 @@ export async function setShowEmail(businessId: string, showEmail: boolean): Prom
   if (error) throw error;
 }
 
-export async function setShowPhone(businessId: string, showPhone: boolean): Promise<void> {
-  const current = await getBusiness(businessId);
-  const openingHours = {
-    ...(current?.opening_hours ?? {}),
-    show_phone: showPhone,
-  };
-  const { error } = await supabase
-    .from("Businesses")
-    .update({ opening_hours: openingHours })
-    .eq("business_id", businessId);
-  if (error) throw error;
+export function setShowEmail(businessId: string, showEmail: boolean): Promise<void> {
+  return saveHoursFlag(businessId, "show_email", showEmail);
+}
+
+export function setShowPhone(businessId: string, showPhone: boolean): Promise<void> {
+  return saveHoursFlag(businessId, "show_phone", showPhone);
 }
 
 export function readBusinessId() {
