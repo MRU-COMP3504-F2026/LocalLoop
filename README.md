@@ -2,7 +2,7 @@
 
 LocalLoop is a Next.js app for neighbourhood shops. An owner can sign up, fill in a profile, and list products or services. A shopper can sign up and look through the public shop pages. Accounts, shops, and listings are stored in Supabase. The site is not hosted, so you run it locally. The repo is private.
 
-**Release:** [v0.1.0-beta](https://github.com/MRU-COMP3504-F2026/LocalLoop/releases/tag/v0.1.0-beta)
+**Release:** [v1.0.0](https://github.com/MRU-COMP3504-F2026/LocalLoop/releases/tag/v1.0.0)
 
 **Communication channel:** https://discord.gg/PJrHRZRQz
 
