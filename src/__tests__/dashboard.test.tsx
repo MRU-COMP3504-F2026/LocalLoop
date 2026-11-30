@@ -26,6 +26,7 @@ function FillCreatedShop({ children }: { children: ReactNode }) {
       password: "secret-loaf",
       confirmPassword: "secret-loaf",
       accountType: "business",
+      phone: "403-999-999"
     });
     setBusinessData((current) => ({
       ...current,
