@@ -9,10 +9,3 @@ const supabaseAnonKey =
 export const supabase = createClient(supabaseURL, supabaseAnonKey);
 
 export { cn } from "cn";
-
-// supabase example, not wired up yet
-//import { supabase } from "@/lib/utils";
-// const {data: users, error } = await supabase.from("User").select();
-// if(error){
-//   return <p className="text-red-500">Failed to load users:{error.message}</p>;
-// }

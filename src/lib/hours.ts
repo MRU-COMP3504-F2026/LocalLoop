@@ -1,4 +1,3 @@
-// src/lib/hours.ts
 import type { BusinessHours } from "@/context/accounts/businessContext";
 
 export type DayKey = keyof BusinessHours;

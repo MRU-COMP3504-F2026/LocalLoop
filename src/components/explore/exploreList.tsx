@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BusinessCard } from "@/components/explore/businessCard";
 import { useUserLocation } from "@/context/userLocationContext";
 import { formatDistance } from "@/lib/nearby";
+import { readInterests, readMatchInterests } from "@/lib/shopperStorage";
 import type { BusinessRecord } from "@/lib/database";
 
 type NearbyBusiness = BusinessRecord & { distanceMeters: number };
@@ -19,9 +20,6 @@ const DISTANCES = [
   { label: "Any distance", meters: "" },
 ];
 
-const INTERESTS_KEY = "localloop-shopper-interests";
-const PREF_KEY = "localloop-shopper-prefs";
-
 const INTEREST_ALIASES: Record<string, string[]> = {
   coffee: ["coffee", "cafe", "café", "espresso", "roaster"],
   books: ["book"],
@@ -33,28 +31,6 @@ const INTEREST_ALIASES: Record<string, string[]> = {
 
 const fieldClass =
   "mt-2 h-12 w-full rounded-2xl border border-transparent bg-loop-cream px-4 text-base text-loop-green-dark outline-none focus:border-loop-green";
-
-function readInterests() {
-  if (typeof window === "undefined") return [];
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(INTERESTS_KEY) ?? "[]");
-    if (!Array.isArray(saved)) return [];
-    return saved.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
-  } catch {
-    return [];
-  }
-}
-
-function readMatchInterests() {
-  if (typeof window === "undefined") return true;
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(PREF_KEY) ?? "null") as { matchInterests?: unknown } | null;
-    if (saved && typeof saved.matchInterests === "boolean") return saved.matchInterests;
-  } catch {
-    // leave the default on
-  }
-  return true;
-}
 
 function interestNeedles(interest: string) {
   const word = interest.trim().toLowerCase();

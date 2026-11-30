@@ -149,5 +149,3 @@ describe("ExplorePage component", () => {
   });
 });
 
-// Test to render a business, product, or service card with the correct information
-

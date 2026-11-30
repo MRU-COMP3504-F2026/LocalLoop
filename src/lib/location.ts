@@ -1,4 +1,3 @@
-// src/app/actions/location.ts
 "use server";
 
 import { cookies } from "next/headers";
@@ -17,7 +16,7 @@ export async function saveLocation(lat: number | null, lng: number | null) {
 
   if (valid) {
     store.set("user_location", JSON.stringify({ lat, lng }), {
-      httpOnly: true, // browser JavaScript can't read it
+      httpOnly: true, // js can't read this
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       maxAge: 60 * 60, // forgotten after 1 hour

@@ -1,4 +1,3 @@
-// src/components/explore/businessCard.tsx
 import Link from "next/link";
 
 interface BusinessCardProps {

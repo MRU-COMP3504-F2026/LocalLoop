@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { loadShopperProfile, updateShopperProfile } from "@/lib/database";
+import { readInterests, writeInterests } from "@/lib/shopperStorage";
 
 const fieldClass =
   "mt-2 h-12 w-full rounded-2xl border border-transparent bg-loop-cream px-4 text-base text-loop-green-dark outline-none focus:border-loop-green";
@@ -10,22 +11,7 @@ const fieldClass =
 const pillClass =
   "inline-flex min-h-11 items-center rounded-full px-4 text-sm";
 
-const INTERESTS_KEY = "localloop-shopper-interests";
 const SUGGESTED_INTERESTS = ["Coffee", "Books", "Ceramics", "Food", "Clothing", "Markets", "Workshops"];
-
-function readInterests() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(INTERESTS_KEY) ?? "[]");
-    if (!Array.isArray(saved)) return [];
-    return saved.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
-  } catch {
-    return [];
-  }
-}
-
-function writeInterests(interests: string[]) {
-  window.localStorage.setItem(INTERESTS_KEY, JSON.stringify(interests));
-}
 
 export default function ShopperProfile() {
   const [name, setName] = useState("");

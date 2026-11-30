@@ -4,9 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signOutAccount } from "@/lib/auth";
 import { loadShopperProfile } from "@/lib/database";
-
-const PREF_KEY = "localloop-shopper-prefs";
-const INTERESTS_KEY = "localloop-shopper-interests";
+import { readInterests, SHOPPER_PREFS_KEY } from "@/lib/shopperStorage";
+import ToggleRow from "@/components/toggleRow";
 
 const defaultPrefs = {
   emailAlerts: true,
@@ -15,49 +14,6 @@ const defaultPrefs = {
 };
 
 type Prefs = typeof defaultPrefs;
-
-function ToggleRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between gap-4 border-t border-loop-border py-4 text-left first:border-t-0 first:pt-0 last:pb-0"
-    >
-      <span className="font-semibold">{label}</span>
-      <span
-        className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-loop-green-dark" : "bg-loop-border"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-transform ${
-            checked ? "translate-x-5" : "translate-x-0.5"
-          }`}
-        />
-      </span>
-    </button>
-  );
-}
-
-function readInterests() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(INTERESTS_KEY) ?? "[]");
-    if (!Array.isArray(saved)) return [];
-    return saved.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
-  } catch {
-    return [];
-  }
-}
 
 export default function ShopperAccount() {
   const [name, setName] = useState("");
@@ -78,7 +34,7 @@ export default function ShopperAccount() {
     setInterests(readInterests());
 
     try {
-      const saved = window.localStorage.getItem(PREF_KEY);
+      const saved = window.localStorage.getItem(SHOPPER_PREFS_KEY);
       if (saved && !cancelled) {
         setPrefs((current) => ({ ...current, ...JSON.parse(saved) }));
       }
@@ -95,7 +51,7 @@ export default function ShopperAccount() {
     setPrefs((current) => {
       const next = { ...current, [key]: value };
       try {
-        window.localStorage.setItem(PREF_KEY, JSON.stringify(next));
+        window.localStorage.setItem(SHOPPER_PREFS_KEY, JSON.stringify(next));
       } catch {
         // still flips on screen
       }

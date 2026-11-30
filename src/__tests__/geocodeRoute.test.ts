@@ -1,7 +1,6 @@
 /**
  * @jest-environment node
  */
-// address suggestions. a typed house number still shows up when the map only has the street
 import { GET } from "@/app/api/geocode/route";
 
 function nominatimResponse(rows: unknown[]) {

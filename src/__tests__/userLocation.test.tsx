@@ -1,4 +1,3 @@
-// explore location: device watch, or pick an address from the list
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import UserLocationPanel from "@/components/explore/userLocationPanel";
 import { UserLocationProvider } from "@/context/userLocationContext";

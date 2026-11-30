@@ -10,6 +10,7 @@ import {
 } from "@/lib/ownerBusiness";
 import { useCreatedShop, type CreatedShop } from "@/hooks/useCreatedShop";
 import { hoursByDay } from "@/lib/hours";
+import ToggleRow from "@/components/toggleRow";
 
 const PREF_KEY = "localloop-owner-prefs";
 
@@ -24,39 +25,6 @@ const defaultPrefs = {
 };
 
 type Prefs = typeof defaultPrefs;
-
-function ToggleRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between border-t border-loop-border py-4 text-left first:border-t-0 first:pt-0 last:pb-0"
-    >
-      <span className="font-semibold">{label}</span>
-      <span
-        className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-loop-green-dark" : "bg-loop-border"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-transform ${
-            checked ? "translate-x-5" : "translate-x-0.5"
-          }`}
-        />
-      </span>
-    </button>
-  );
-}
 
 function coverFromBusiness(business: OwnerBusiness | null) {
   if (!business || !("opening_hours" in business)) return "";
