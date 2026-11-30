@@ -2,32 +2,46 @@ import "@testing-library/jest-dom";
 import { fireEvent, render, screen } from "@testing-library/react";
 import ExplorePage from "../app/(site)/explore/page";
 import ExploreList from "@/components/explore/exploreList";
+import { BusinessCard } from "@/components/explore/businessCard";
 import { UserLocationProvider } from "@/context/userLocationContext";
 import { USER_LOCATION_STORAGE_KEY } from "@/lib/userLocation";
+import type { BusinessRecord } from "@/lib/database";
+
+type Shop = BusinessRecord & { distanceMeters: number };
+
+const SAMPLE_BUSINESS: Shop = {
+  business_id: "b-1",
+  owner_id: "o-1",
+  name: "River Market Bakery",
+  description: "Sourdough and coffee",
+  category: "Bakery",
+  location: "Calgary, AB",
+  address: "123 Main Street",
+  email: "hello@rivermarket.example",
+  phone_number: null,
+  online_store: null,
+  opening_hours: null,
+  distanceMeters: 800,
+};
 
 function shop(
   id: string,
   name: string,
   meters: number,
   details?: { category?: string; description?: string },
-) {
+): Shop {
   return {
+    ...SAMPLE_BUSINESS,
     business_id: id,
-    owner_id: "1",
     name,
     description: details?.description ?? "A shop",
     category: details?.category ?? "Retail",
     location: "Calgary",
-    email: null,
-    phone_number: null,
-    address: "1 Street",
-    online_store: null,
-    opening_hours: null,
     distanceMeters: meters,
   };
 }
 
-function renderList(businesses: ReturnType<typeof shop>[]) {
+function saveLocation() {
   window.localStorage.setItem(
     USER_LOCATION_STORAGE_KEY,
     JSON.stringify({
@@ -39,11 +53,34 @@ function renderList(businesses: ReturnType<typeof shop>[]) {
       updatedAt: "2026-11-29T00:00:00.000Z",
     }),
   );
-  global.fetch = jest.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({ businesses }),
-  }) as unknown as typeof fetch;
+}
 
+function mockNearby(businesses: Shop[] | Promise<Shop[]>) {
+  global.fetch = jest.fn().mockImplementation(() => {
+    if (businesses instanceof Promise) {
+      return businesses.then((rows) => ({
+        ok: true,
+        json: async () => ({ businesses: rows }),
+      }));
+    }
+    return Promise.resolve({
+      ok: true,
+      json: async () => ({ businesses }),
+    });
+  }) as unknown as typeof fetch;
+}
+
+function renderExplore() {
+  return render(
+    <UserLocationProvider>
+      <ExplorePage />
+    </UserLocationProvider>,
+  );
+}
+
+function renderList(businesses: Shop[]) {
+  saveLocation();
+  mockNearby(businesses);
   return render(
     <UserLocationProvider>
       <ExploreList />
@@ -54,17 +91,15 @@ function renderList(businesses: ReturnType<typeof shop>[]) {
 describe("ExplorePage component", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    global.fetch = jest.fn() as unknown as typeof fetch;
   });
 
   it("should render the ExplorePage component correctly", () => {
-    render(
-      <UserLocationProvider>
-        <ExplorePage />
-      </UserLocationProvider>,
-    );
+    renderExplore();
 
     expect(screen.getByRole("heading", { name: "explore" })).toBeInTheDocument();
     expect(screen.getByText("Local businesses around you.")).toBeInTheDocument();
+    expect(screen.getByText("Add a location above to see shops near you.")).toBeInTheDocument();
   });
 
   it("starts at 10 km and lists the closest shops first", async () => {
@@ -149,3 +184,101 @@ describe("ExplorePage component", () => {
   });
 });
 
+describe("BusinessCard component", () => {
+  it("renders a business card with the correct information", () => {
+    render(
+      <BusinessCard
+        id="b-1"
+        name="River Market Bakery"
+        imageUrl="/images/business-1.jpg"
+        category="Bakery"
+        location="Calgary, AB"
+        description="Sourdough and coffee"
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "River Market Bakery" })).toBeInTheDocument();
+    expect(screen.getByText("Bakery")).toBeInTheDocument();
+    expect(screen.getByText("Sourdough and coffee")).toBeInTheDocument();
+    expect(screen.getByText("Calgary, AB")).toBeInTheDocument();
+    expect(screen.getByAltText("River Market Bakery logo")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View Business Profile" })).toHaveAttribute("href", "/business/b-1");
+  });
+});
+
+describe("ExplorePage with a saved location", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("renders businesses returned by the nearby lookup", async () => {
+    saveLocation();
+    mockNearby([SAMPLE_BUSINESS]);
+    renderExplore();
+
+    expect(await screen.findByRole("heading", { name: "River Market Bakery" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View Business Profile" })).toHaveAttribute("href", "/business/b-1");
+  });
+
+  it("renders one card per business", async () => {
+    saveLocation();
+    mockNearby([
+      SAMPLE_BUSINESS,
+      { ...SAMPLE_BUSINESS, business_id: "b-2", name: "Cara Cleaners", category: "Laundry" },
+    ]);
+    renderExplore();
+
+    const links = await screen.findAllByRole("link", { name: "View Business Profile" });
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute("href", "/business/b-1");
+    expect(links[1]).toHaveAttribute("href", "/business/b-2");
+    expect(screen.getByRole("heading", { name: "Cara Cleaners" })).toBeInTheDocument();
+  });
+
+  it("uses the record image when present and the default image otherwise", async () => {
+    saveLocation();
+    mockNearby([
+      { ...SAMPLE_BUSINESS, opening_hours: { image_urls: ["/images/shopfront.jpg"] } },
+      { ...SAMPLE_BUSINESS, business_id: "b-2", name: "Cara Cleaners", category: "Laundry" },
+    ]);
+    renderExplore();
+
+    expect(await screen.findByAltText("River Market Bakery logo")).toHaveAttribute(
+      "src",
+      expect.stringContaining("shopfront.jpg"),
+    );
+    expect(screen.getByAltText("Cara Cleaners logo")).toHaveAttribute("src", expect.stringContaining("business-1.jpg"));
+  });
+
+  it("falls back to the address and hides the pill when fields are missing", async () => {
+    saveLocation();
+    mockNearby([{ ...SAMPLE_BUSINESS, location: null, category: null }]);
+    renderExplore();
+
+    expect(await screen.findByRole("heading", { name: "River Market Bakery" })).toBeInTheDocument();
+    expect(screen.getByText("123 Main Street")).toBeInTheDocument();
+    expect(screen.queryByText("Calgary, AB")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bakery")).not.toBeInTheDocument();
+  });
+
+  it("shows the load error when the nearby lookup fails", async () => {
+    saveLocation();
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: "Could not load businesses." }),
+    }) as unknown as typeof fetch;
+    renderExplore();
+
+    expect(await screen.findByText("Could not load businesses.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your location" })).toBeInTheDocument();
+  });
+
+  it("shows the loading state until the nearby lookup answers", () => {
+    saveLocation();
+    global.fetch = jest.fn().mockImplementation(() => new Promise(() => {})) as unknown as typeof fetch;
+    renderExplore();
+
+    expect(screen.getByText("Looking for shops near you...")).toBeInTheDocument();
+    expect(screen.queryByText("No shops to show from there.")).not.toBeInTheDocument();
+  });
+});
